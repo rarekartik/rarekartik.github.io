@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Docify | Premium Academic Formatter</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* =========================================================
+           1. APP UI - ULTRA-MODERN DARK BENTO GRID
+           ========================================================= */
+        :root {
+            --bg-base: #030305;
+            --card-bg: #0b0b0e;
+            --card-border: #1e1e24;
+            --card-hover: #32323c;
+            --accent: #0070f3; 
+            --accent-glow: rgba(0, 112, 243, 0.35);
+            --text-main: #f4f4f6;
+            --text-muted: #9ca3af;
+            --radius: 24px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(0, 112, 243, 0.14), transparent 55%),
+                radial-gradient(circle at 85% 90%, rgba(124, 58, 237, 0.08), transparent 45%);
+            color: var(--text-main);
+            margin: 0; padding: 48px 20px; min-height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .bento-grid { max-width: 940px; width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+
+        .bento-card {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: var(--radius); padding: 30px; display: flex;
+            flex-direction: column; justify-content: center; align-items: center;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.55); transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .bento-card:hover { border-color: var(--card-hover); transform: translateY(-2px); }
+
+        .col-span-2 { grid-column: span 2; }
+        .align-left { align-items: flex-start; text-align: left; }
+
+        .brand-pill {
+            font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+            color: #60a5fa; background: rgba(0, 112, 243, 0.12); border: 1px solid rgba(0, 112, 243, 0.3);
+            padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+        }
+
+        h1 { margin: 0 0 8px 0; font-size: 38px; font-weight: 900; letter-spacing: -1.2px; color: #ffffff; }
+        p { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.5; text-align: center; }
+
+        .prompt-card { border-top: 3px solid var(--accent); align-items: flex-start; }
+        .prompt-header { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 12px; }
+        .prompt-card h3 { margin: 0; font-size: 16px; color: #fff; }
+        .prompt-card p { text-align: left; font-size: 13.5px; }
+        
+        .copy-btn {
+            background: #141419; color: var(--text-main); border: 1px solid var(--card-border);
+            padding: 7px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s; white-space: nowrap;
+        }
+        .copy-btn:hover { border-color: var(--accent); background: rgba(0, 112, 243, 0.12); }
+
+        .prompt-code {
+            background: #050507; padding: 16px; border-radius: 14px; margin-top: 12px; width: 100%;
+            font-family: 'JetBrains Mono', monospace; color: #a1a1aa; font-size: 12.5px;
+            line-height: 1.65; border: 1px solid var(--card-border); user-select: all;
+        }
+        .prompt-code b { color: #ffffff; }
+
+        textarea {
+            width: 100%; height: 220px; background: #050507; border: 1px solid var(--card-border);
+            border-radius: 16px; color: var(--text-main); padding: 18px 20px; font-family: inherit;
+            font-size: 14px; line-height: 1.6; resize: vertical; outline: none; transition: border-color 0.25s;
+        }
+        textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 112, 243, 0.15); }
+        
+        .upload-row { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 13.5px; color: var(--text-muted); width: 100%; flex-wrap: wrap; gap: 10px; }
+        input[type="file"] { display: none; }
+        .custom-file-upload {
+            border: 1px solid var(--card-border); background: #050507; padding: 10px 18px;
+            border-radius: 12px; cursor: pointer; color: var(--text-main); font-weight: 600;
+            font-size: 13px; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .custom-file-upload:hover { border-color: var(--text-muted); background: #121217; }
+
+        /* Sleek Theme Segmented Control */
+        .segment-control {
+            display: flex; background: #050507; border-radius: 14px; padding: 5px; 
+            margin-bottom: 18px; width: 100%; border: 1px solid var(--card-border); gap: 4px;
+        }
+        .segment-control label { flex: 1; text-align: center; position: relative; cursor: pointer; }
+        .segment-control input { display: none; }
+        .segment-control span {
+            display: block; padding: 10px 6px; border-radius: 10px; font-size: 13.5px; font-weight: 600; 
+            color: var(--text-muted); transition: all 0.25s ease; white-space: nowrap;
+        }
+        .segment-control input:checked + span {
+            background: var(--text-main); color: #000; box-shadow: 0 2px 10px rgba(255,255,255,0.12);
+        }
+
+        .action-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; margin-bottom: 16px; width: 100%; }
+
+        .btn-primary {
+            background: var(--text-main); color: #000; border: none; padding: 15px 20px;
+            border-radius: 14px; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: 0.25s;
+        }
+        .btn-primary:hover:not(:disabled) { background: #fff; transform: translateY(-1px); box-shadow: 0 0 20px var(--accent-glow); }
+        .btn-primary:disabled { background: #18181c; color: #52525b; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: #101014; color: var(--text-main); border: 1px solid var(--card-border);
+            padding: 15px 18px; border-radius: 14px; font-size: 14px; font-weight: 600;
+            cursor: pointer; transition: 0.25s; text-decoration: none;
+            display: flex; justify-content: center; align-items: center; gap: 6px;
+        }
+        .btn-secondary:hover:not(:disabled) { background: #1b1b22; border-color: var(--text-muted); }
+        .btn-secondary:disabled { color: #52525b; cursor: not-allowed; opacity: 0.6; }
+
+        .footer-card { padding: 22px; font-size: 13px; color: #6b7280; text-align: center; }
+
+        .stats-row { width: 100%; display: flex; justify-content: space-between; margin-top: 12px; font-size: 12.5px; color: #6b7280; }
+        .autosave-indicator { color: #10b981; opacity: 0; transition: opacity 0.3s; font-weight: 600; }
+
+        /* =========================================================
+           LIVE PREVIEW MODAL (ON-SCREEN INSPECTION)
+           ========================================================= */
+        .preview-modal {
+            display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82);
+            backdrop-filter: blur(8px); z-index: 9999; padding: 30px 16px; overflow-y: auto;
+            justify-content: center; align-items: flex-start;
+        }
+        .preview-modal.active { display: flex; }
+        .preview-sheet {
+            background: #ffffff; color: #111827; max-width: 860px; width: 100%;
+            border-radius: 16px; padding: 48px 56px; box-shadow: 0 25px 70px rgba(0,0,0,0.7);
+            position: relative;
+        }
+        .preview-toolbar {
+            position: sticky; top: 0; z-index: 20; background: rgba(15, 23, 42, 0.96);
+            color: #fff; padding: 12px 20px; border-radius: 12px; margin-bottom: 32px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+        }
+        .preview-toolbar button {
+            background: #fff; color: #000; border: none; padding: 8px 16px;
+            border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+        }
+
+        @media (max-width: 720px) {
+            .bento-grid { grid-template-columns: 1fr; }
+            .col-span-2 { grid-column: span 1; }
+            .action-row { grid-template-columns: 1fr; }
+            .preview-sheet { padding: 24px 20px; }
+        }
+
+        #print-wrapper { display: none; }
+
+        /* =========================================================
+           2. SHARED DOCUMENT & PRINT ENGINE STYLING
+           ========================================================= */
+        .doc-surface {
+            color: #1e293b;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 10.8pt;
+            line-height: 1.66;
+        }
+
+        .doc-surface strong { font-weight: 700; color: #0f172a; }
+        .doc-surface p { margin: 8px 0 14px 0; text-align: justify; color: #334155; }
+        .doc-surface ul { margin: 6px 0 16px 0; padding-left: 22px; list-style-type: disc; }
+        .doc-surface li { margin-bottom: 6px; color: #334155; line-height: 1.6; text-align: justify; }
+        .doc-surface li::marker { color: #2563eb; font-weight: bold; }
+
+        /* Question Banner */
+        .doc-surface .question {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border-left: 6px solid #3b82f6; border-radius: 10px;
+            padding: 15px 20px; font-size: 13.5pt; font-weight: 800;
+            margin-top: 28px; margin-bottom: 20px; color: #ffffff;
+            page-break-after: avoid; break-after: avoid;
+            page-break-inside: avoid; break-inside: avoid;
+            line-height: 1.45;
+        }
+
+        /* Main Section Headings (H2) */
+        .doc-surface h2 {
+            font-size: 16.5pt; font-weight: 800; letter-spacing: -0.3px;
+            margin-top: 28px; margin-bottom: 14px; padding: 8px 14px;
+            border-radius: 8px; border-left: 5px solid currentColor;
+            page-break-after: avoid; break-after: avoid;
+            page-break-inside: avoid; break-inside: avoid;
+        }
+
+        /* Highlighted Unnumbered Subheadings (e.g., Direct Material Cost, Advantages, Limitations, Meaning) */
+        .doc-surface h3.sub-heading {
+            font-size: 11.8pt; font-weight: 800; color: #1e3a8a;
+            background: #eff6ff; border-left: 4px solid #3b82f6;
+            padding: 6px 12px; border-radius: 0 7px 7px 0;
+            display: inline-block; min-width: 240px;
+            margin-top: 18px; margin-bottom: 8px;
+            page-break-after: avoid; break-after: avoid;
+        }
+
+        .doc-surface h3.sub-heading.sub-adv {
+            color: #065f46; background: #ecfdf5; border-left-color: #10b981;
+        }
+        .doc-surface h3.sub-heading.sub-lim {
+            color: #9f1239; background: #fff1f2; border-left-color: #f43f5e;
+        }
+        .doc-surface h3.sub-heading.sub-meaning {
+            color: #115e59; background: #f0fdfa; border-left-color: #14b8a6;
+        }
+
+        /* Numbered Sub-points (1. Systematic Process, etc.) */
+        .doc-surface .grey-highlight {
+            background: linear-gradient(90deg, #f1f5f9 0%, #f8fafc 85%, transparent 100%);
+            padding: 7px 14px; border-left: 4px solid #2563eb; border-radius: 0 8px 8px 0;
+            display: flex; align-items: center; gap: 10px;
+            color: #0f172a; font-size: 11.4pt; font-weight: 800;
+            margin-top: 18px; margin-bottom: 8px;
+            page-break-after: avoid; break-after: avoid;
+            page-break-inside: avoid; break-inside: avoid;
+        }
+        .doc-surface .point-num-badge {
+            background: #2563eb; color: #ffffff; font-size: 9.5pt; font-weight: 800;
+            padding: 2px 8px; border-radius: 5px; flex-shrink: 0;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Academic Intelligence Semantic Cards */
+        .doc-surface .semantic-card {
+            padding: 13px 16px; border-radius: 10px; margin: 14px 0;
+            page-break-inside: avoid; break-inside: avoid; font-size: 10.5pt;
+            color: #1e293b; line-height: 1.6;
+        }
+        .doc-surface .semantic-card .card-label {
+            font-size: 9.5pt; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+        }
+        .doc-surface .card-definition { background: #eff6ff; border-left: 4px solid #2563eb; }
+        .doc-surface .card-definition .card-label { color: #1d4ed8; }
+
+        .doc-surface .card-example { background: #ecfdf5; border-left: 4px solid #059669; }
+        .doc-surface .card-example .card-label { color: #047857; }
+
+        .doc-surface .card-note { background: #fffbeb; border-left: 4px solid #d97706; }
+        .doc-surface .card-note .card-label { color: #b45309; }
+
+        .doc-surface .card-important { background: #fef2f2; border-left: 4px solid #dc2626; }
+        .doc-surface .card-important .card-label { color: #b91c1c; }
+
+        .doc-surface .card-tip { background: #ecfeff; border-left: 4px solid #0891b2; }
+        .doc-surface .card-tip .card-label { color: #0e7490; }
+
+        .doc-surface .card-formula {
+            background: #f8fafc; border: 1.5px solid #cbd5e1; border-left: 4px solid #4f46e5;
+            border-radius: 10px; text-align: center; font-family: 'JetBrains Mono', monospace;
+            font-size: 11.2pt; padding: 14px 18px; font-weight: 700; color: #0f172a;
+        }
+        .doc-surface .card-formula .card-label { justify-content: center; color: #4338ca; font-family: 'Inter', sans-serif; }
+
+        /* Comparison Tables & Accounting Cost Sheets */
+        .doc-surface .parsed-table {
+            width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 10pt;
+            page-break-inside: avoid; break-inside: avoid; border: 1.5px solid #cbd5e1;
+        }
+        .doc-surface .parsed-table th {
+            background: #0f172a; color: #ffffff; font-weight: 700; text-align: left;
+            padding: 9px 14px; border: 1px solid #0f172a;
+        }
+        .doc-surface .parsed-table td {
+            padding: 8px 14px; border: 1px solid #cbd5e1; color: #1e293b; vertical-align: top;
+        }
+        .doc-surface .parsed-table tr:nth-child(even) td { background: #f8fafc; }
+        .doc-surface .parsed-table tr.total-row td {
+            background: #eff6ff !important; font-weight: 800; color: #0f172a;
+            border-top: 1.5px solid #94a3b8; border-bottom: 1.5px solid #94a3b8;
+        }
+        .doc-surface .parsed-table td.amt-col, .doc-surface .parsed-table th.amt-col {
+            text-align: right; font-family: 'JetBrains Mono', monospace; width: 160px;
+        }
+
+        /* Vector SVG Diagram Container */
+        .doc-surface .diagram-wrapper {
+            margin: 18px 0 22px 0; padding: 16px 14px 12px 14px;
+            background: #f8fafc; border: 1.5px solid #cbd5e1;
+            border-radius: 12px; page-break-inside: avoid; break-inside: avoid;
+            text-align: center;
+        }
+        .doc-surface .diagram-wrapper svg {
+            max-width: 100%; height: auto; display: block; margin: 0 auto;
+        }
+        .doc-surface .diagram-caption {
+            margin-top: 8px; font-size: 8.8pt; font-weight: 700; color: #475569;
+            letter-spacing: 0.3px; text-align: center;
+        }
+
+        /* =========================================================
+           8-CATEGORY MULTI-COLOR PALETTE (PREMIUM THEME)
+           ========================================================= */
+        .theme-premium .color-intro { color: #1d4ed8; background: #eff6ff; }
+        .theme-premium .color-meaning { color: #0f766e; background: #f0fdfa; }
+        .theme-premium .color-nature { color: #6d28d9; background: #f5f3ff; }
+        .theme-premium .color-scope { color: #0369a1; background: #f0f9ff; }
+        .theme-premium .color-objectives { color: #047857; background: #ecfdf5; }
+        .theme-premium .color-process { color: #4338ca; background: #eef2ff; }
+        .theme-premium .color-limitations { color: #be123c; background: #fff1f2; }
+        .theme-premium .color-analysis { color: #b45309; background: #fffbeb; }
+        .theme-premium .color-main { color: #1e293b; background: #f1f5f9; }
+
+        .theme-premium .conclusion { 
+            background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%); 
+            border-left: 5px solid #7c3aed; border-radius: 0 12px 12px 0;
+            padding: 16px 20px; margin: 28px 0; font-weight: 500; text-align: justify;
+            page-break-inside: avoid; break-inside: avoid; color: #1e1b4b; 
+        }
+        .theme-premium .grad-conclusion-word {
+            color: #6d28d9; font-weight: 900; font-size: 12pt;
+            text-transform: uppercase; letter-spacing: 0.7px; display: block; margin-bottom: 6px;
+        }
+
+        /* 2. ACADEMIC THEME (Classic Serif University Journal) */
+        .theme-academic.doc-surface, .theme-academic .doc-surface {
+            font-family: 'Crimson Pro', 'Times New Roman', Times, serif;
+            font-size: 11.8pt; line-height: 1.7; color: #000000;
+        }
+        .theme-academic .question {
+            background: #ffffff; color: #000000; border: 2px solid #000000;
+            border-left: 6px solid #000000; border-radius: 0; font-style: italic;
+        }
+        .theme-academic h2 {
+            font-family: 'Crimson Pro', 'Times New Roman', serif;
+            text-align: center; text-transform: uppercase; background: none !important;
+            letter-spacing: 0.8px; border-left: none; border-radius: 0;
+            border-top: 1.5px solid #000; border-bottom: 1.5px solid #000;
+            padding: 7px 0; color: #000 !important; font-size: 15.5pt;
+        }
+        .theme-academic h3.sub-heading {
+            background: none !important; color: #000 !important; border-left: 3px solid #000 !important;
+            border-radius: 0; font-style: italic;
+        }
+        .theme-academic .grey-highlight {
+            background: none; border-left: 3px solid #000; border-radius: 0;
+            padding: 3px 10px; font-style: italic; color: #000;
+        }
+        .theme-academic .point-num-badge { background: #000; color: #fff; border-radius: 0; }
+        .theme-academic .semantic-card {
+            background: #ffffff !important; border: 1px solid #000 !important;
+            border-left: 4px solid #000 !important; border-radius: 0; color: #000;
+        }
+        .theme-academic .semantic-card .card-label { color: #000 !important; }
+        .theme-academic .diagram-wrapper {
+            background: #ffffff; border: 1px solid #000; border-radius: 0;
+        }
+        .theme-academic .diagram-caption { font-style: italic; color: #000; font-size: 9.5pt; }
+        .theme-academic .conclusion {
+            background: none; border-top: 2px double #000; border-bottom: 2px double #000;
+            border-left: none; border-radius: 0; padding: 14px 0; color: #000;
+        }
+        .theme-academic .grad-conclusion-word {
+            color: #000; font-style: italic; font-size: 12.5pt; display: inline; margin-right: 6px;
+        }
+
+        /* 3. SIMPLE THEME (Minimal Clean Print) */
+        .theme-simple .question { background: #f4f4f5; color: #000; border-left: 5px solid #000; border-radius: 4px; }
+        .theme-simple h2 { color: #000 !important; background: #f4f4f5 !important; border-left: 4px solid #000; }
+        .theme-simple h3.sub-heading { background: #fafafa !important; color: #000 !important; border-left: 3px solid #000 !important; }
+        .theme-simple .grey-highlight { background: none; border-left: 3px solid #000; padding: 3px 10px; border-radius: 0; }
+        .theme-simple .point-num-badge { background: #18181b; color: #fff; }
+        .theme-simple .semantic-card { background: #fafafa !important; border: 1px solid #d4d4d8 !important; border-left: 4px solid #000 !important; border-radius: 4px; }
+        .theme-simple .semantic-card .card-label { color: #000 !important; }
+        .theme-simple .diagram-wrapper { background: #ffffff; border: 1px solid #d4d4d8; }
+        .theme-simple .conclusion { background: none; border: 1px solid #d4d4d8; border-left: 5px solid #000; border-radius: 0; padding: 14px 18px; color: #000; }
+        .theme-simple .grad-conclusion-word { color: #000; font-weight: 800; display: block; margin-bottom: 6px; }
+
+        /* =========================================================
+           3. @MEDIA PRINT ENGINE
+           ========================================================= */
+        @media print {
+            body > *:not(#print-wrapper) { display: none !important; }
+            body { background: #ffffff !important; margin: 0; padding: 0; display: block; }
+            
+            #print-wrapper {
+                display: block !important; position: relative; width: 100%;
+                padding: 0; margin: 0;
+            }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            
+            @page { margin: 13mm 14mm !important; }
+
+            .print-table { width: 100%; border-collapse: collapse; border: none; }
+            .print-table > thead > tr > td,
+            .print-table > tbody > tr > td,
+            .print-table > tfoot > tr > td { border: none; padding: 0; }
+            .header-space, .footer-space { height: 26px; }
+            .print-header { position: fixed; top: 0; right: 0; width: 100%; height: 22px; font-size: 8.5pt; color: #64748b !important; font-weight: 500; text-align: right; }
+            .print-footer { position: fixed; bottom: 0; left: 0; width: 100%; height: 22px; font-size: 8.5pt; color: #64748b !important; font-weight: 500; text-align: left; }
+
+            .watermark {
+                display: block; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg);
+                font-size: 130px; color: rgba(0, 0, 0, 0.025) !important; z-index: -1; pointer-events: none;
+                font-weight: 900; text-transform: uppercase; letter-spacing: 14px; white-space: nowrap;
+            }
+
+            .cover-page { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 86vh; text-align: center; padding: 40px; box-sizing: border-box; }
+            .front-cover { page-break-after: always; break-after: page; }
+            .back-cover { page-break-before: always; break-before: page; }
+            
+            .cover-title { font-size: 50pt; font-weight: 900; letter-spacing: -2px; margin-bottom: 10px; border-bottom: 5px solid #000000; padding-bottom: 10px; color: #000000 !important;}
+            .cover-subtitle { font-size: 16pt; color: #444444 !important; margin-bottom: 45px; font-weight: bold;}
+            .cover-section { max-width: 600px; margin-bottom: 28px; text-align: justify; }
+            .cover-heading { font-size: 13.5pt; font-weight: 900; text-decoration: underline; text-align: center; margin-bottom: 10px; color: #000000 !important;}
+            .cover-links { margin-top: 40px; font-weight: bold; font-size: 11.5pt; display: flex; flex-direction: column; gap: 8px; color: #000000 !important;}
+            .handwriting { font-family: 'Dancing Script', cursive !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bento-grid">
+        <div class="bento-card col-span-2">
+            <span class="brand-pill">v3.0 • Multi-Color Academic & Print-Safe Vector SVG Engine</span>
+            <h1>Docify</h1>
+            <p>Instantly convert raw or AI-generated study notes into structured academic PDFs & Word docs.</p>
+        </div>
+
+        <div class="bento-card prompt-card col-span-2 align-left">
+            <div class="prompt-header">
+                <h3>💡 The Ultimate AI Formatting Prompt (University Exam Depth)</h3>
+                <button id="copyPromptBtn" class="copy-btn">📋 Copy Prompt</button>
+            </div>
+            <p>Paste this into your AI before asking for answers—enforces 7–8 line detailed paragraphs and clean structure:</p>
+            <div class="prompt-code" id="promptText">"Write detailed, university-exam level answers in PLAIN TEXT ONLY. Strictly NO Markdown symbols or backslash escapes (do NOT use #, ##, **, >, or 1\.). Follow these exact rules:
+
+1. Write Introduction, Meaning, and Conclusion ONLY when I specifically ask.
+2. Start main questions with <b>Q.</b>
+3. DEPTH REQUIREMENT: Write <b>at least 7 to 8 full lines (115–140 words)</b> of detailed academic explanation for the Introduction paragraph, the Meaning paragraph, and the Conclusion paragraph. Do not write short 2–3 line summaries.
+4. Write the ENTIRE conclusion as a single detailed paragraph starting with <b>Conclusion:</b>
+5. For callout cards, start lines with: <b>Definition:, Example:, Note:, Formula:, Important:, Warning:,</b> or <b>Tip:</b>
+6. Format main section headings (e.g., Nature of Cost Accounting, Scope, Objectives, Features) on their own line ending with a colon (:).
+7. For numbered points, write the number with a normal period and short title (e.g., <b>1. Focuses on planning</b>). Leave a blank line, then write a detailed <b>4 to 5 line (65–85 words)</b> explanation paragraph for that point.
+8. For simple bullet lists, use standard dashes (<b>-</b>)."</div>
+        </div>
+
+        <div class="bento-card col-span-2" style="padding-bottom: 24px;">
+            <textarea id="textInput" placeholder="Paste your raw or AI-generated notes here..."></textarea>
+            
+            <div class="stats-row">
+                <div>
+                    <span id="wordCount">0 Words</span> • 
+                    <span id="charCount">0 Characters</span> • 
+                    <span id="readTime">0 min read</span>
+                </div>
+                <div class="autosave-indicator" id="saveStatus">✓ Draft Autosaved</div>
+            </div>
+
+            <div class="upload-row">
+                <span>Drag & drop a <code>.txt</code> or <code>.md</code> file, or browse:</span>
+                <label class="custom-file-upload">
+                    <input type="file" id="fileInput" accept=".txt,.md">
+                    📁 Upload Text / Markdown
+                </label>
+            </div>
+        </div>
+
+        <div class="bento-card" style="align-items: stretch;">
+            <div class="segment-control">
+                <label><input type="radio" name="themeSelector" value="premium" checked><span>🎨 Premium</span></label>
+                <label><input type="radio" name="themeSelector" value="academic"><span>🎓 Academic</span></label>
+                <label><input type="radio" name="themeSelector" value="simple"><span>✒️ Simple</span></label>
+            </div>
+            
+            <div class="action-row">
+                <button id="generateBtn" class="btn-primary" disabled>📄 Export PDF</button>
+                <button id="previewBtn" class="btn-secondary" disabled>👁️ Preview</button>
+                <button id="exportDocxBtn" class="btn-secondary" disabled>📝 DOCX 🔒</button>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <p style="margin: 0; font-size: 12px;">Select "Save as PDF" in print menu</p>
+                <label style="font-size: 12.5px; color: #60a5fa; cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight: 600;">
+                    <input type="checkbox" id="premiumToggle" checked> Enable Vector SVG Diagrams & DOCX
+                </label>
+            </div>
+        </div>
+
+        <div class="bento-card">
+            <a href="https://rarekartik.github.io" class="btn-secondary" style="height: 100%; width: 100%;">← Return to Portfolio</a>
+        </div>
+
+        <div class="bento-card footer-card col-span-2">
+            © 2026 copyright, All rights reserved. Developed by Kartik Chouhan.
+        </div>
+    </div>
+
+    <!-- ON-SCREEN LIVE PREVIEW MODAL -->
+    <div id="previewModal" class="preview-modal">
+        <div class="preview-sheet">
+            <div class="preview-toolbar">
+                <span style="font-size: 13.5px; font-weight: 600;">📑 Docify Live Print & SVG Preview</span>
+                <div style="display: flex; gap: 10px;">
+                    <button id="modalPrintBtn">🖨️ Print / Save PDF</button>
+                    <button id="closePreviewBtn" style="background: #334155; color: #fff;">✕ Close</button>
+                </div>
+            </div>
+            <div id="preview-content" class="doc-surface theme-premium"></div>
+        </div>
+    </div>
+
+    <!-- PRINT PIPELINE WRAPPER -->
+    <div id="print-wrapper" class="doc-surface theme-premium">
+        <div class="watermark">rarekartik</div>
+        <table class="print-table">
+            <thead><tr><td><div class="header-space"></div><div class="print-header">Generated from - rarekartik.github.io</div></td></tr></thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <div class="cover-page front-cover">
+                            <div class="cover-title">DOCIFY</div>
+                            <div class="cover-subtitle">Automated Academic Documentation</div>
+                            <div class="cover-section"><div class="cover-heading">About the Creator</div><div>Hi, I'm Kartik Chouhan. I am a developer and digital creator passionate about building intuitive, high-performance tools that simplify complex workflows and help students and professionals manage information efficiently.</div></div>
+                            <div class="cover-section"><div class="cover-heading">The Goal</div><div>The mission behind my platform and tools like Docify is to provide users with free, unlimited, and accessible utility software. I believe in removing frustrating restrictions, character limits, and paywalls so you can focus entirely on productivity and learning.</div></div>
+                            <div class="cover-links">
+                                <div>Website: rarekartik.github.io</div>
+                                <div>Connect: linktr.ee/rarekartik</div>
+                                <div>Instagram: @rarekartik</div>
+                            </div>
+                        </div>
+                        
+                        <div id="pdf-content" class="doc-surface"></div>
+
+                        <div class="cover-page back-cover">
+                            <div style="font-size: 42pt; font-weight: 900; letter-spacing: -2px; color: #000000 !important; margin-bottom: 20px;">
+                                Document Ended
+                            </div>
+                            <div class="handwriting" style="font-size: 38pt; font-weight: 700; color: #333333 !important; margin-bottom: 25px;">
+                                Thankyou for using Docify
+                            </div>
+                            <div style="font-size: 16pt; font-weight: 600; color: #555555 !important; margin-bottom: 40px;">
+                                Created by Kartik Chouhan
+                            </div>
+                            <div style="border-top: 2px solid #dddddd; width: 60%; margin: 0 auto 30px auto;"></div>
+                            <div style="font-size: 13pt; color: #666666 !important; margin-bottom: 25px; font-style: italic; max-width: 620px;">
+                                The purpose of building Docify was simple: to strip away restrictions, limits, and paywalls from essential academic tools. I believe that managing and formatting your knowledge should be effortless, empowering you to focus entirely on your learning and productivity. This platform is a testament to that vision - created to support students, professionals, and lifelong learners alike.
+                                To connect with me, here are my links:
+                            </div>
+                            <div class="cover-links" style="font-weight: 600; font-size: 12pt; color: #222222 !important; display: flex; flex-direction: column; gap: 12px; margin-top: 0;">
+                                <div>🌐 My Website: rarekartik.github.io</div>
+                                <div>🔗 Linktree: linktr.ee/rarekartik</div>
+                                <div>📱 Instagram: @rarekartik</div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+            <tfoot><tr><td><div class="footer-space"></div><div class="print-footer">Made from Docify (A tool developed by rarekartik)</div></td></tr></tfoot>
+        </table>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const textInput = document.getElementById('textInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const previewBtn = document.getElementById('previewBtn');
+        const exportDocxBtn = document.getElementById('exportDocxBtn');
+        const copyPromptBtn = document.getElementById('copyPromptBtn');
+        const promptText = document.getElementById('promptText');
+
+        const pdfContent = document.getElementById('pdf-content');
+        const previewContent = document.getElementById('preview-content');
+        const printWrapper = document.getElementById('print-wrapper');
+        const previewModal = document.getElementById('previewModal');
+        const closePreviewBtn = document.getElementById('closePreviewBtn');
+        const modalPrintBtn = document.getElementById('modalPrintBtn');
+        
+        const statWords = document.getElementById('wordCount');
+        const statChars = document.getElementById('charCount');
+        const statReadTime = document.getElementById('readTime');
+        const saveStatus = document.getElementById('saveStatus');
+        const premiumToggle = document.getElementById('premiumToggle');
+
+        const STORAGE_KEY = 'docify_ultimate_draft';
+
+        // 1. INITIALIZATION & CONTROLS
+        function syncButtonStates() {
+            const hasText = textInput.value.trim().length > 0;
+            const isPremium = premiumToggle.checked;
+            generateBtn.disabled = !hasText;
+            previewBtn.disabled = !hasText;
+            exportDocxBtn.innerText = isPremium ? '📝 DOCX' : '📝 DOCX 🔒';
+            exportDocxBtn.disabled = !(hasText && isPremium);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedDraft = localStorage.getItem(STORAGE_KEY);
+            if (savedDraft) {
+                textInput.value = savedDraft;
+                updateStats();
+            }
+            syncButtonStates();
+        });
+
+        premiumToggle.addEventListener('change', syncButtonStates);
+
+        copyPromptBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(promptText.innerText.replace(/^"|"$/g, ''));
+            copyPromptBtn.innerText = '✓ Copied!';
+            setTimeout(() => { copyPromptBtn.innerText = '📋 Copy Prompt'; }, 1800);
+        });
+
+        // 2. STATS & AUTOSAVE
+        function updateStats() {
+            const text = textInput.value.trim();
+            const chars = text.length;
+            const words = chars === 0 ? 0 : text.split(/\s+/).length;
+            const readTime = Math.ceil(words / 200);
+
+            statWords.innerText = `${words} Words`;
+            statChars.innerText = `${chars} Characters`;
+            statReadTime.innerText = `${readTime} min read`;
+        }
+
+        function saveDraft() {
+            localStorage.setItem(STORAGE_KEY, textInput.value);
+            saveStatus.style.opacity = 1;
+            setTimeout(() => { saveStatus.style.opacity = 0; }, 2000);
+        }
+
+        let debounceTimer;
+        textInput.addEventListener('input', function() {
+            syncButtonStates();
+            updateStats();
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(saveDraft, 800);
+        });
+
+        function handleFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                textInput.value = event.target.result;
+                syncButtonStates();
+                updateStats();
+                saveDraft();
+            };
+            reader.readAsText(file);
+        }
+
+        fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+        textInput.addEventListener('dragover', (e) => { e.preventDefault(); textInput.style.borderColor = 'var(--accent)'; });
+        textInput.addEventListener('dragleave', (e) => { e.preventDefault(); textInput.style.borderColor = 'var(--card-border)'; });
+        textInput.addEventListener('drop', (e) => {
+            e.preventDefault();
+            textInput.style.borderColor = 'var(--card-border)';
+            handleFile(e.dataTransfer.files[0]);
+        });
+
+        // 3. 8-CATEGORY SEMANTIC COLOR & SMART TYPOGRAPHY ENGINE
+        function getSectionTheme(text) {
+            let lower = text.toLowerCase();
+            if (/\b(intro|introduction|background|overview|origin)\b/.test(lower)) {
+                return { cls: 'color-intro', accent: '#2563eb', badgeBg: '#dbeafe', badgeFg: '#1d4ed8' };
+            }
+            if (/\b(meaning|definition|definitions|concept)\b/.test(lower)) {
+                return { cls: 'color-meaning', accent: '#0d9488', badgeBg: '#ccfbf1', badgeFg: '#0f766e' };
+            }
+            if (/\b(nature|characteristic|characteristics|feature|features|principle|principles|assumption|assumptions)\b/.test(lower)) {
+                return { cls: 'color-nature', accent: '#7c3aed', badgeBg: '#ede9fe', badgeFg: '#6d28d9' };
+            }
+            if (/\b(scope|classification|element|elements|component|components|function|functions|type|types|unit|units|basis|bases)\b/.test(lower)) {
+                return { cls: 'color-scope', accent: '#0284c7', badgeBg: '#e0f2fe', badgeFg: '#0369a1' };
+            }
+            if (/\b(objective|objectives|aim|need|importance|significance|advantage|advantages|merit|merits|benefit|benefits|purpose|purposes)\b/.test(lower)) {
+                return { cls: 'color-objectives', accent: '#059669', badgeBg: '#d1fae5', badgeFg: '#047857' };
+            }
+            if (/\b(procedure|process|step|steps|stage|stages|method|methods|technique|techniques|installation|recording|application|applications|level|levels)\b/.test(lower)) {
+                return { cls: 'color-process', accent: '#4f46e5', badgeBg: '#e0e7ff', badgeFg: '#4338ca' };
+            }
+            if (/\b(limitation|limitations|disadvantage|disadvantages|criticism|demerit|demerits|challenge|challenges|loss|losses|disagreement)\b/.test(lower)) {
+                return { cls: 'color-limitations', accent: '#e11d48', badgeBg: '#ffe4e6', badgeFg: '#be123c' };
+            }
+            if (/\b(difference|differences|comparison|reconciliation|variance|variances|preliminaries|profit|profits)\b/.test(lower)) {
+                return { cls: 'color-analysis', accent: '#d97706', badgeBg: '#fef3c7', badgeFg: '#b45309' };
+            }
+            return { cls: 'color-main', accent: '#334155', badgeBg: '#e2e8f0', badgeFg: '#1e293b' };
+        }
+
+        function unescapeAndFixMath(str) {
+            return str
+                // Unescape Markdown backslashes (1\. -> 1., \- -> -, etc.)
+                .replace(/\\([.()\-:*#>_[\]!])/g, '$1')
+                // Restore corrupted '?' math symbols in formulas & examples
+                .replace(/\?\(/g, '√(')
+                .replace(/\?(\d[\d,]*)/g, '√$1')
+                .replace(/\+\s*\?\s*Reorder/gi, '+ ½ Reorder')
+                .replace(/(\d+(?:,\d+)*|\b(?:Time Taken|Time Saved|Actual Quantity|Standard Price|Actual Hours|Standard Rate|Standard Variable Overhead Rate|Notional Profit|Cash Received \/ Work Certified|Annual Consumption|Minimum Consumption|Normal Consumption|Maximum Consumption|Average Consumption|Input Units))\s*\?\s*/g, '$1 × ')
+                .replace(/\s*\?\s*(Rs\.|Units Produced|\d+%|\(|[A-Z]{2,3}\b)/g, ' × $1')
+                .replace(/\s*\?\s*(Closing|Expected Output|Actual Output|Production Cost|Actual Cost|Actual Price|Actual Quantity|Actual Labour Cost|Actual Rate|Actual Hours|Actual Variable Overhead|Actual Fixed Overhead|Budgeted Fixed Overhead|Budgeted Sales Value|Standard Selling Price|Budgeted Quantity Sold|Total Deductions|Total Contract Cost|Normal Loss)/g, ' − $1')
+                .replace(/(Cost of Production|Total Process Cost)\s*\?\s*(Units Produced|Total Units Produced)/g, '$1 ÷ $2');
+        }
+
+        function parseInlineFormatting(str) {
+            let s = unescapeAndFixMath(str)
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/__(.+?)__/g, '<strong>$1</strong>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+            // Auto-bold variable definitions (e.g., "SQ = Standard Quantity...")
+            s = s.replace(/^([A-Z]{1,4})\s*=\s*(.+)$/, '<strong>$1</strong> = $2');
+
+            // Auto-bold lead-in comparison labels (e.g., "Financial Accounting: It records...", "Basis: FIFO...")
+            if (!s.startsWith('<strong>')) {
+                s = s.replace(/^([A-Z][A-Za-z0-9\s/()-]{2,42}):\s+(.+)$/, '<strong>$1:</strong> $2');
+            }
+
+            // Auto-bold opening defined subject terms before "refers to / means / is a / is the / occurs when / arises when"
+            if (!s.startsWith('<strong>')) {
+                s = s.replace(
+                    /^([A-Z][A-Za-z0-9\s&/()-]{2,48}?)\s+(refers to|means|is a\b|is an\b|is the\b|involves|represents|occurs when|arises when|remains constant|changes in total|contains both)\b/,
+                    '<strong>$1</strong> $2'
+                );
+            }
+
+            // Auto-bold final calculated totals ("Total Earnings = Rs. 900", "Net Wages = Rs. 15,500", etc.)
+            s = s.replace(/\b(Total [A-Za-z\s]+|Net Wages|Tender Price|Prime Cost|Factory Cost|Cost of Production|Cost per Unit|Notional Profit|Machine Hour Rate|Weighted Average Price|Simple Average Price|EOQ)\s*=\s*(Rs\.\s*[\d,]+(?:\s*per\s*[a-zA-Z]+)?|[\d,]+\s*units|\d+%)/g, '<strong>$1 = $2</strong>');
+
+            return s;
+        }
+
+        function stripMarkdownTokens(str) {
+            return unescapeAndFixMath(str)
+                .replace(/<[^>]*>/g, '')
+                .replace(/^>+\s*/, '')
+                .replace(/^#{1,6}\s+/, '')
+                .replace(/^[-*•▪]\s+/, '')
+                .replace(/\*\*(.+?)\*\*/g, '$1')
+                .replace(/__(.+?)__/g, '$1')
+                .replace(/^\*+|\*+$/g, '')
+                .trim();
+        }
+
+        const CARD_ICONS = {
+            definition: '📘',
+            example: '💡',
+            note: '📌',
+            formula: '∑',
+            important: '⚠️',
+            warning: '🚨',
+            tip: '✨'
+        };
+
+        function parseTextToHTMLString(text) {
+            text = unescapeAndFixMath(text.replace(/\r/g, ''));
+            text = text.replace(/^(?!\s*(?:#|>|\*|-)?\s*(?:Definition|Example|Note|Formula|Formulas|Important|Warning|Tip|Conclusion)\b)([^:\n]+):\s*(\d+\.)/gmi, '$1:\n\n$2');
+
+            const lines = text.split('\n');
+            let htmlString = '';
+            let inList = false;
+            let inTable = false;
+            let inCostSheet = false;
+
+            const mainHeadingRegex = /^(Introduction|Background|Overview|Meaning|Definitions?|Concept|Summary|Objectives?|Aim|Need|Scope|Nature|Importance|Significance|Advantages?|Merits?|Disadvantages?|Demerits?|Limitations?|Challenges?|Characteristics?|Features?|Functions?|Types?|Classification|Determinants?|Factors?|Methods?|Procedure|Process|Steps?|Stages?|Phases?|Applications?|Uses?|Principles?|Elements?|Components?|Working|Assumptions?|Preliminaries|Analysis|Difference\s+Between|Differences\s+Between|Reasons\s+for|Important\s+Cost\s+Units|Important\s+Stock\s+Levels|Major\s+Costs|Major\s+Elements|Recording\s+of|Common\s+Bases)\b/i;
+
+            function closeList() {
+                if (inList) { htmlString += '</ul>'; inList = false; }
+            }
+            function closeTable() {
+                if (inTable) { htmlString += '</tbody></table>'; inTable = false; }
+            }
+            function closeCostSheet() {
+                if (inCostSheet) { htmlString += '</tbody></table>'; inCostSheet = false; }
+            }
+
+            for (let i = 0; i < lines.length; i++) {
+                let raw = lines[i];
+                let line = raw.trim();
+
+                // Empty lines: do NOT close <ul> so bullet lists with blank lines stay grouped cleanly!
+                if (!line) {
+                    closeTable();
+                    continue;
+                }
+
+                // Horizontal rules
+                if (/^[-*_]{3,}$/.test(line) || /^Answers?\s*-?$/i.test(line)) {
+                    closeList();
+                    closeTable();
+                    closeCostSheet();
+                    continue;
+                }
+
+                // 0. Accounting STATEMENT OF COST block parser
+                if (/^STATEMENT OF COST$/i.test(line)) {
+                    closeList();
+                    closeTable();
+                    let subtitle = '';
+                    if (i + 1 < lines.length && /^For the /i.test(lines[i + 1].trim())) {
+                        subtitle = lines[++i].trim();
+                    }
+                    htmlString += `<table class="parsed-table"><thead><tr><th colspan="2" style="text-align:center;font-size:11.5pt;">STATEMENT OF COST ${subtitle ? `<div style="font-weight:400;font-size:9.5pt;opacity:0.9;">${subtitle}</div>` : ''}</th></tr><tr><th>Particulars</th><th class="amt-col">Amount (Rs.)</th></tr></thead><tbody>`;
+                    inCostSheet = true;
+                    continue;
+                }
+
+                if (inCostSheet) {
+                    if (/^Particulars\s+Amount/i.test(line)) continue;
+                    // Check if line belongs to the Cost Sheet (contains XXX or numbers at end, or Add:/Less:)
+                    if (/(XXX|\d[\d,]*|\(\d[\d,]*\))\s*$/.test(line) && !line.endsWith('.')) {
+                        // Split flattened Cost Sheet rows into individual table rows
+                        const segments = line.split(/(?=\b(?:Add:|Less:|Prime Cost|Factory Cost|Cost of Production|Cost of Goods Sold|Cost after Administration|Total Cost or Cost of Sales|Sales)\b)/g);
+                        segments.forEach(seg => {
+                            seg = seg.trim();
+                            if (!seg) return;
+                            const m = seg.match(/^(.+?)\s+(\(?XXX\)?|\(?[\d,]+\)?)$/);
+                            if (m) {
+                                const label = m[1].trim();
+                                const amt = m[2].trim();
+                                const isTotal = /^(Prime Cost|Factory Cost|Cost of Production|Cost of Goods Sold|Cost after Administration|Total Cost or Cost of Sales|Sales)\b/i.test(label);
+                                htmlString += `<tr class="${isTotal ? 'total-row' : ''}"><td>${label}</td><td class="amt-col">${amt}</td></tr>`;
+                            }
+                        });
+                        continue;
+                    } else {
+                        closeCostSheet();
+                    }
+                }
+
+                // 1. Markdown Tables (| Col 1 | Col 2 |)
+                if (/^\|.*\|$/.test(line)) {
+                    closeList();
+                    if (/^\|[\s:-]+\|/.test(line) && !/[a-zA-Z0-9]/.test(line)) continue;
+                    const cells = line.slice(1, -1).split('|').map(c => parseInlineFormatting(c.trim()));
+                    if (!inTable) {
+                        htmlString += '<table class="parsed-table"><thead><tr>';
+                        cells.forEach(c => { htmlString += `<th>${c}</th>`; });
+                        htmlString += '</tr></thead><tbody>';
+                        inTable = true;
+                    } else {
+                        htmlString += '<tr>';
+                        cells.forEach(c => { htmlString += `<td>${c}</td>`; });
+                        htmlString += '</tr>';
+                    }
+                    continue;
+                } else {
+                    closeTable();
+                }
+
+                const mdHeadingMatch = line.match(/^(#{1,6})\s+(.*)/);
+                const mdLevel = mdHeadingMatch ? mdHeadingMatch[1].length : 0;
+
+                let clean = line.replace(/<[^>]*>/g, '').trim();
+                let plainMatch = stripMarkdownTokens(clean);
+
+                // 2. Questions ("Q.", "Q. 1.", "Q.Inter-process Profits", "Question 1:")
+                if (/^(Q\.?\s*\d*[.:]?[A-Z]|Question\s*\d*[.:])/i.test(plainMatch)) {
+                    closeList();
+                    // Normalize "Q.Inter-process" -> "Q. Inter-process"
+                    const formattedQ = plainMatch.replace(/^Q\.([A-Z])/i, 'Q. $1');
+                    htmlString += `<div class="question">${formattedQ}</div>`;
+                    continue;
+                }
+
+                // 3. Conclusion
+                if (/^Conclusion\s*:?\s*$/i.test(plainMatch) && i + 1 < lines.length) {
+                    closeList();
+                    let nextLines = [];
+                    while (i + 1 < lines.length && lines[i + 1].trim() && !/^(#{1,6}\s|Q\.?\s*\d*[.:])/i.test(lines[i + 1].trim())) {
+                        nextLines.push(parseInlineFormatting(stripMarkdownTokens(lines[++i].trim())));
+                    }
+                    htmlString += `<div class="conclusion"><span class="grad-conclusion-word">Conclusion</span>${nextLines.join(' ')}</div>`;
+                    continue;
+                }
+                if (/^Conclusion\s*:/i.test(plainMatch)) {
+                    closeList();
+                    let c = plainMatch.replace(/^Conclusion\s*:\s*/i, '').trim();
+                    htmlString += `<div class="conclusion"><span class="grad-conclusion-word">Conclusion</span>${parseInlineFormatting(c)}</div>`;
+                    continue;
+                }
+
+                // 4. Semantic Intelligence Cards (Definition, Example, Note, Formula, Formulae, Important, Warning, Tip)
+                const semanticMatch = plainMatch.match(/^(Definition|Example|Note|Formulae?|Important|Warning|Tip)\s*:\s*(.*)/i);
+                if (semanticMatch) {
+                    closeList();
+                    const label = semanticMatch[1];
+                    const typeLower = label.toLowerCase();
+                    const type = typeLower.startsWith('formula') ? 'formula' : typeLower;
+                    let content = semanticMatch[2].trim();
+
+                    // Collect multi-line formula/example blocks if content was on the next line
+                    if (!content && i + 1 < lines.length) {
+                        let blockLines = [];
+                        while (i + 1 < lines.length && lines[i + 1].trim()) {
+                            let peek = stripMarkdownTokens(lines[i + 1].trim());
+                            if (/^(Q\.|Advantages|Limitations|\d+\.|[A-Z][a-z]+\s+[A-Z])/.test(peek) && !peek.includes('=')) break;
+                            blockLines.push(parseInlineFormatting(stripMarkdownTokens(lines[++i].trim())));
+                        }
+                        content = blockLines.join('<br>');
+                    }
+
+                    let cardClass = 'card-' + (type === 'warning' ? 'important' : type);
+                    let icon = CARD_ICONS[type] || '📌';
+
+                    htmlString += `<div class="semantic-card ${cardClass}"><span class="card-label">${icon} ${label}</span><div>${parseInlineFormatting(content)}</div></div>`;
+                    continue;
+                }
+
+                // 5. Numbered / Lettered Points ("1. Systematic Process", "1. Passenger-kilometre: One passenger...")
+                const numberedMatch = plainMatch.match(/^(\(?\d+\)?[.)]|[A-Z][.)]|[IVXLCDM]+\.)\s+(.*)/);
+                if (numberedMatch) {
+                    closeList();
+                    const numPrefix = numberedMatch[1];
+                    const rest = numberedMatch[2];
+                    const splitPoint = rest.match(/^([^:–—]{3,55})\s*[:–—]\s+(.{15,})/);
+                    if (splitPoint) {
+                        htmlString += `<h3 class="grey-highlight"><span class="point-num-badge">${numPrefix}</span><span>${splitPoint[1].trim()}</span></h3>`;
+                        htmlString += `<p>${parseInlineFormatting(splitPoint[2].trim())}</p>`;
+                    } else {
+                        htmlString += `<h3 class="grey-highlight"><span class="point-num-badge">${numPrefix}</span><span>${rest.replace(/:$/, '')}</span></h3>`;
+                    }
+                    continue;
+                }
+
+                // 6. Bullet Lists (-, *, •, ▪)
+                if (/^[-*•▪]\s+/.test(clean)) {
+                    if (!inList) { htmlString += '<ul>'; inList = true; }
+                    let liContent = clean.replace(/^[-*•▪]\s+/, '');
+                    htmlString += `<li>${parseInlineFormatting(liContent)}</li>`;
+                    continue;
+                } else {
+                    closeList();
+                }
+
+                // 7. Main Section Headings (H2): Matches # / ## OR major academic section keywords
+                if (
+                    (mdLevel >= 1 && mdLevel <= 2 && plainMatch.length < 85) ||
+                    (mainHeadingRegex.test(plainMatch) && plainMatch.length < 75 && !plainMatch.endsWith('.') && !plainMatch.includes('='))
+                ) {
+                    const themeObj = getSectionTheme(plainMatch);
+                    htmlString += `<h2 class="${themeObj.cls}" data-accent="${themeObj.accent}" data-badge-bg="${themeObj.badgeBg}" data-badge-fg="${themeObj.badgeFg}">${plainMatch.replace(/:$/, '')}</h2>`;
+                    continue;
+                }
+
+                // 8. Standalone Unnumbered Subheadings (e.g., "Direct Material Cost", "Advantages", "Limitations", "Meaning", "Solution:")
+                const isStandaloneShortTitle =
+                    plainMatch.length >= 4 &&
+                    plainMatch.length <= 68 &&
+                    !plainMatch.endsWith('.') &&
+                    !plainMatch.endsWith(',') &&
+                    !plainMatch.includes('=') &&
+                    !/^\d/.test(plainMatch) &&
+                    !/^(Rs\.|Where|For example|Suppose|If|Therefore|Thus|However|In this|Under this|According to)/i.test(plainMatch);
+
+                if ((mdLevel >= 3 && plainMatch.length < 85) || plainMatch.endsWith(':') || isStandaloneShortTitle) {
+                    const cleanSub = plainMatch.replace(/:$/, '');
+                    let subClass = 'sub-heading';
+                    if (/^(Advantages|Merits|Benefits)/i.test(cleanSub)) subClass += ' sub-adv';
+                    else if (/^(Limitations|Disadvantages|Demerits)/i.test(cleanSub)) subClass += ' sub-lim';
+                    else if (/^(Meaning|Definition|Concept)/i.test(cleanSub)) subClass += ' sub-meaning';
+
+                    htmlString += `<h3 class="${subClass}">${cleanSub}</h3>`;
+                    continue;
+                }
+
+                // 9. Standard Paragraph
+                htmlString += `<p>${parseInlineFormatting(plainMatch)}</p>`;
+            }
+
+            closeList();
+            closeTable();
+            closeCostSheet();
+            return htmlString;
+        }
+
+        // 4. PRINT-SAFE VECTOR SVG DIAGRAM ENGINE (ZERO FILTERS, COMPACT MULTI-COLUMN)
+        function escapeXML(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // Preserves hyphenated words ("Two-Bin", "Just-in-Time", "Step-Down") while trimming long explanations
+        function wrapSVGText(text, maxCharsPerLine = 28) {
+            let clean = text
+                .replace(/^(\(?\d+\)?[.)]|[A-Z][.)])\s*/, '')
+                .split(/\s+[:–—-]\s+|\.\s+/)[0]
+                .trim();
+            if (clean.length <= maxCharsPerLine) return [clean];
+
+            const words = clean.split(/\s+/);
+            let line1 = '';
+            let line2 = '';
+            for (const word of words) {
+                if ((line1 + ' ' + word).trim().length <= maxCharsPerLine) {
+                    line1 = (line1 + ' ' + word).trim();
+                } else {
+                    line2 = (line2 + ' ' + word).trim();
+                }
+            }
+            if (line2.length > maxCharsPerLine) {
+                line2 = line2.substring(0, maxCharsPerLine - 2).trim() + '…';
+            }
+            return line2 ? [line1, line2] : [line1];
+        }
+
+        function getDiagramPalette(theme, headingEl) {
+            if (theme === 'academic') {
+                return {
+                    rootFill: '#111111', rootText: '#ffffff',
+                    nodeFill: '#ffffff', nodeStroke: '#111111', nodeText: '#000000',
+                    accent: '#111111', badgeFill: '#111111', badgeText: '#ffffff',
+                    line: '#111111'
+                };
+            }
+            if (theme === 'simple') {
+                return {
+                    rootFill: '#18181b', rootText: '#ffffff',
+                    nodeFill: '#ffffff', nodeStroke: '#27272a', nodeText: '#18181b',
+                    accent: '#27272a', badgeFill: '#f4f4f5', badgeText: '#18181b',
+                    line: '#3f3f46'
+                };
+            }
+            // Pull matching section accent color from the heading
+            const accent = (headingEl && headingEl.dataset.accent) || '#2563eb';
+            const badgeBg = (headingEl && headingEl.dataset.badgeBg) || '#eff6ff';
+            const badgeFg = (headingEl && headingEl.dataset.badgeFg) || '#1d4ed8';
+            return {
+                rootFill: '#0f172a', rootText: '#ffffff',
+                nodeFill: '#ffffff', nodeStroke: '#cbd5e1', nodeText: '#0f172a',
+                accent: accent, badgeFill: badgeBg, badgeText: badgeFg,
+                line: '#64748b'
+            };
+        }
+
+        function buildVectorSVG(type, rootTitle, items, theme, figNumber, headingEl) {
+            const p = getDiagramPalette(theme, headingEl);
+            const uid = 'svg_' + figNumber + '_' + Math.random().toString(36).slice(2, 7);
+
+            // LAYOUT A: COMPACT 2-COLUMN SERPENTINE FLOWCHART (Never overflows page height!)
+            if (type === 'flow') {
+                const cols = 2;
+                const rows = Math.ceil(items.length / cols);
+                const boxW = 290, boxH = 50, gapX = 44, gapY = 26;
+                const width = cols * boxW + (cols - 1) * gapX + 24;
+                const height = rows * boxH + (rows - 1) * gapY + 24;
+
+                let nodesSVG = '';
+                let arrowsSVG = '';
+
+                items.forEach((rawItem, idx) => {
+                    const row = Math.floor(idx / cols);
+                    const colInRow = idx % cols;
+                    // Serpentine order: even rows go Left->Right, odd rows go Right->Left
+                    const col = (row % 2 === 0) ? colInRow : (cols - 1 - colInRow);
+                    const x = 12 + col * (boxW + gapX);
+                    const y = 12 + row * (boxH + gapY);
+                    const lines = wrapSVGText(rawItem, 28);
+                    const num = String(idx + 1).padStart(2, '0');
+
+                    nodesSVG += `
+                        <g transform="translate(${x}, ${y})">
+                            <rect x="2" y="2" width="${boxW}" height="${boxH}" rx="9" fill="#e2e8f0"/>
+                            <rect width="${boxW}" height="${boxH}" rx="9" fill="${p.nodeFill}" stroke="${p.nodeStroke}" stroke-width="1.5"/>
+                            <rect width="6" height="${boxH}" rx="3" fill="${p.accent}"/>
+                            <rect x="14" y="${(boxH - 24) / 2}" width="28" height="24" rx="6" fill="${p.badgeFill}"/>
+                            <text x="28" y="${boxH / 2 + 4}" text-anchor="middle" fill="${p.badgeText}" font-family="Inter, sans-serif" font-size="10.5" font-weight="800">${num}</text>
+                            ${lines.length === 1
+                                ? `<text x="52" y="${boxH / 2 + 4}" fill="${p.nodeText}" font-family="Inter, sans-serif" font-size="11.5" font-weight="700">${escapeXML(lines[0])}</text>`
+                                : `<text x="52" y="${boxH / 2 - 3}" fill="${p.nodeText}" font-family="Inter, sans-serif" font-size="11" font-weight="700">${escapeXML(lines[0])}</text>
+                                   <text x="52" y="${boxH / 2 + 12}" fill="${p.nodeText}" font-family="Inter, sans-serif" font-size="10.5" font-weight="600">${escapeXML(lines[1])}</text>`
+                            }
+                        </g>`;
+
+                    if (idx < items.length - 1) {
+                        const nextRow = Math.floor((idx + 1) / cols);
+                        if (nextRow === row) {
+                            // Horizontal arrow to neighbor
+                            if (row % 2 === 0) {
+                                arrowsSVG += `<line x1="${x + boxW + 2}" y1="${y + boxH / 2}" x2="${x + boxW + gapX - 6}" y2="${y + boxH / 2}" stroke="${p.accent}" stroke-width="2" marker-end="url(#arrow_${uid})"/>`;
+                            } else {
+                                arrowsSVG += `<line x1="${x - 2}" y1="${y + boxH / 2}" x2="${x - gapX + 6}" y2="${y + boxH / 2}" stroke="${p.accent}" stroke-width="2" marker-end="url(#arrow_${uid})"/>`;
+                            }
+                        } else {
+                            // Vertical drop arrow to next row
+                            arrowsSVG += `<line x1="${x + boxW / 2}" y1="${y + boxH + 2}" x2="${x + boxW / 2}" y2="${y + boxH + gapY - 6}" stroke="${p.accent}" stroke-width="2" marker-end="url(#arrow_${uid})"/>`;
+                        }
+                    }
+                });
+
+                return `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <marker id="arrow_${uid}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 9 5 L 0 9 z" fill="${p.accent}"/>
+                        </marker>
+                    </defs>
+                    ${arrowsSVG}
+                    ${nodesSVG}
+                </svg>`;
+            }
+
+            // LAYOUT B: TOP-DOWN ARCHITECTURAL ORG TREE (For 2 to 4 items)
+            if (type === 'pillars' && items.length >= 2 && items.length <= 4) {
+                const width = 680, height = 195;
+                const rootW = 240, rootH = 46, rootX = (width - rootW) / 2, rootY = 12;
+                const count = items.length;
+                const leafW = Math.min(190, Math.floor((width - 40 - (count - 1) * 16) / count));
+                const leafH = 64, leafY = 114;
+                const totalLeavesW = count * leafW + (count - 1) * 16;
+                const startLeafX = (width - totalLeavesW) / 2;
+                const rootLines = wrapSVGText(rootTitle, 26);
+
+                let pathsSVG = '';
+                let leavesSVG = '';
+
+                items.forEach((rawItem, idx) => {
+                    const lx = startLeafX + idx * (leafW + 16);
+                    const centerX = lx + leafW / 2;
+                    const lines = wrapSVGText(rawItem, 21);
+                    const num = String(idx + 1).padStart(2, '0');
+
+                    pathsSVG += `<path d="M ${width / 2} ${rootY + rootH} C ${width / 2} 84, ${centerX} 80, ${centerX} ${leafY}" fill="none" stroke="${p.line}" stroke-width="1.8"/>`;
+                    pathsSVG += `<circle cx="${centerX}" cy="${leafY}" r="3.5" fill="${p.accent}"/>`;
+
+                    leavesSVG += `
+                        <g transform="translate(${lx}, ${leafY})">
+                            <rect x="2" y="2" width="${leafW}" height="${leafH}" rx="9" fill="#e2e8f0"/>
+                            <rect width="${leafW}" height="${leafH}" rx="9" fill="${p.nodeFill}" stroke="${p.nodeStroke}" stroke-width="1.5"/>
+                            <rect width="${leafW}" height="5" rx="2.5" fill="${p.accent}"/>
+                            <text x="${leafW / 2}" y="21" text-anchor="middle" fill="${p.accent}" font-family="Inter, sans-serif" font-size="10" font-weight="800">${num}</text>
+                            ${lines.length === 1
+                                ? `<text x="${leafW / 2}" y="42" text-anchor="middle" fill="${p.nodeText}" font-family="Inter, sans-serif" font-size="11.5" font-weight="700">${escapeXML(lines[0])}</text>`
+                                : `<text x="${leafW / 2}" y="36" text-anchor="middle" fill="${p.nodeText}" font-family="Inter, sans-serif" font-size="11" font-weight="700">${escapeXML(lines[0])}</text>
+                                   <text x="${leafW / 2}" y="51" text-anchor="middle" fill="${p.nodeText}" font-family="Inter, sans-serif" font-size="10.5" font-weight="600">${escapeXML(lines[1])}</text>`
+                            }
+                        </g>`;
+                });
+
+                return `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+                    ${pathsSVG}
+                    <g transform="translate(${rootX}, ${rootY})">
+                        <rect width="${rootW}" height="${rootH}" rx="10" fill="${p.rootFill}"/>
+                        <rect width="${rootW}" height="4" rx="2" fill="${p.accent}"/>
+                        ${rootLines.length === 1
+                            ? `<text x="${rootW / 2}" y="28" text-anchor="middle" fill="${p.rootText}" font-family="Inter, sans-serif" font-size="12" font-weight="800">${escapeXML(rootLines[0])}</text>`
+                            : `<text x="${rootW / 2}" y="20" text-anchor="middle" fill="${p.rootText}" font-family="Inter, sans-serif" font-size="11.5" font-weight="800">${escapeXML(rootLines[0])}</text>
+                               <text x="${rootW / 2}" y="35" text-anchor="middle" fill="${p.rootText}" font-family="Inter, sans-serif" font-size="11" font-weight="700">${escapeXML(rootLines[1])}</text>`
+                        }
+                    </g>
+                    ${leavesSVG}
+                </svg>`;
+            }
+
+            // LAYOUT C: COMPACT CURVED BÉZIER HIERARCHY TREE (2–15 items)
+            const width = 680;
+            const leafH = 38, gapY = 8;
+            const totalHeight = Math.max(110, items.length * (leafH + gapY) - gapY + 20);
+            const rootW = 205, rootH = 58;
+            const rootX = 14, rootY = (totalHeight - rootH) / 2;
+            const leafX = 290, leafW = 374;
+            const rootLines = wrapSVGText(rootTitle, 23);
+
+            let bezierPaths = '';
+            let leafNodes = '';
+
+            items.forEach((rawItem, idx) => {
+                const ly = 10 + idx * (leafH + gapY);
+                const leafCenterY = ly + leafH / 2;
+                const rootRightX = rootX + rootW;
+                const rootCenterY = rootY + rootH / 2;
+                const lines = wrapSVGText(rawItem, 38);
+                const num = String(idx + 1).padStart(2, '0');
+
+                bezierPaths += `<path d="M ${rootRightX} ${rootCenterY} C ${rootRightX + 40} ${rootCenterY}, ${leafX - 40} ${leafCenterY}, ${leafX} ${leafCenterY}" fill="none" stroke="${p.line}" stroke-width="1.6"/>`;
+                bezierPaths += `<circle cx="${leafX}" cy="${leafCenterY}" r="3" fill="${p.accent}"/>`;
+
+                leafNodes += `
+                    <g transform="translate(${leafX}, ${ly})">
+                        <rect width="${leafW}" height="${leafH}" rx="7" fill="${p.nodeFill}" stroke="${p.nodeStroke}" stroke-width="1.4"/>
+                        <rect width="5" height="${leafH}" rx="2.5" fill="${p.accent}"/>
+                        <rect x="13" y="${(leafH - 20) / 2}" width="25" height="20" rx="5" fill="${p.badgeFill}"/>
+                        <text x="25.5" y="${leafH / 2 + 3.5}" text-anchor="middle" fill="${p.badgeText}" font-family="Inter, sans-serif" font-size="10" font-weight="800">${num}</text>
+                        ${lines.length === 1
+                            ? `<text x="47" y="${leafH / 2 + 4}" fill="${p.nodeText}" font-family="Inter, sans-serif" font-size="11.5" font-weight="700">${escapeXML(lines[0])}</text>`
+                            : `<text x="47" y="${leafH / 2 - 2}" fill="${p.nodeText}" font-family="Inter, sans-serif" font-size="11" font-weight="700">${escapeXML(lines[0])}</text>
+                               <text x="47" y="${leafH / 2 + 11}" fill="${p.nodeText}" font-family="Inter, sans-serif" font-size="10.5" font-weight="600">${escapeXML(lines[1])}</text>`
+                        }
+                    </g>`;
+            });
+
+            return `<svg viewBox="0 0 ${width} ${totalHeight}" xmlns="http://www.w3.org/2000/svg">
+                ${bezierPaths}
+                <g transform="translate(${rootX}, ${rootY})">
+                    <rect width="${rootW}" height="${rootH}" rx="10" fill="${p.rootFill}"/>
+                    <rect width="${rootW}" height="4" rx="2" fill="${p.accent}"/>
+                    ${rootLines.length === 1
+                        ? `<text x="${rootW / 2}" y="${rootH / 2 + 4}" text-anchor="middle" fill="${p.rootText}" font-family="Inter, sans-serif" font-size="12" font-weight="800">${escapeXML(rootLines[0])}</text>`
+                        : `<text x="${rootW / 2}" y="${rootH / 2 - 3}" text-anchor="middle" fill="${p.rootText}" font-family="Inter, sans-serif" font-size="11.5" font-weight="800">${escapeXML(rootLines[0])}</text>
+                           <text x="${rootW / 2}" y="${rootH / 2 + 12}" text-anchor="middle" fill="${p.rootText}" font-family="Inter, sans-serif" font-size="11" font-weight="700">${escapeXML(rootLines[1])}</text>`
+                    }
+                </g>
+                ${leafNodes}
+            </svg>`;
+        }
+
+        function injectDiagrams(container, selectedTheme) {
+            if (!premiumToggle.checked) return;
+
+            const excludedHeadings = /^(introduction|meaning|concept|overview|background|conclusion|definition|summary|where|calculation|solution|illustration|example|formula|important\s+formula|format)/i;
+            const headings = container.querySelectorAll('h2, h3.sub-heading');
+            let figCount = 1;
+
+            headings.forEach(heading => {
+                const text = heading.innerText.trim().replace(/:$/, '');
+                if (excludedHeadings.test(text)) return;
+
+                let lower = text.toLowerCase();
+                let type = 'hierarchy';
+                if (/\b(steps?|process|procedure|methodology|stages?|phases?|cycle|sequence|installation)\b/.test(lower)) {
+                    type = 'flow';
+                } else if (/\b(types?|classification|branches|pillars|dimensions|categories)\b/.test(lower)) {
+                    type = 'pillars';
+                }
+
+                let leaves = [];
+                let nextNode = heading.nextElementSibling;
+
+                while (nextNode) {
+                    // Stop scanning immediately at any new section, subheading, question, or table
+                    if (
+                        nextNode.tagName === 'H2' ||
+                        nextNode.classList.contains('sub-heading') ||
+                        nextNode.classList.contains('question') ||
+                        nextNode.classList.contains('parsed-table')
+                    ) break;
+
+                    if (nextNode.tagName === 'UL') {
+                        nextNode.querySelectorAll('li').forEach(li => leaves.push(li.innerText));
+                        break;
+                    }
+                    if (nextNode.tagName === 'H3' && nextNode.classList.contains('grey-highlight')) {
+                        const titleSpan = nextNode.querySelector('span:last-child');
+                        leaves.push(titleSpan ? titleSpan.innerText : nextNode.innerText);
+                    }
+                    nextNode = nextNode.nextElementSibling;
+                }
+
+                if (leaves.length >= 2 && leaves.length <= 15) {
+                    if (type === 'pillars' && leaves.length > 4) type = 'hierarchy';
+
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'diagram-wrapper';
+                    wrapper.innerHTML = buildVectorSVG(type, text, leaves, selectedTheme, figCount, heading) +
+                        `<div class="diagram-caption">Figure ${figCount}: Structural Overview — ${escapeXML(text)}</div>`;
+                    figCount++;
+
+                    heading.parentNode.insertBefore(wrapper, heading.nextSibling);
+                }
+            });
+        }
+
+        // 5. RENDER PIPELINE (PRINT, LIVE PREVIEW & DOCX EXPORT)
+        function renderDocumentToContainer(targetContainer) {
+            const selectedTheme = document.querySelector('input[name="themeSelector"]:checked').value;
+            targetContainer.innerHTML = parseTextToHTMLString(textInput.value);
+            injectDiagrams(targetContainer, selectedTheme);
+            return selectedTheme;
+        }
+
+        generateBtn.addEventListener('click', function() {
+            const selectedTheme = renderDocumentToContainer(pdfContent);
+            printWrapper.className = 'doc-surface theme-' + selectedTheme;
+            window.print();
+        });
+
+        previewBtn.addEventListener('click', function() {
+            const selectedTheme = renderDocumentToContainer(previewContent);
+            previewContent.className = 'doc-surface theme-' + selectedTheme;
+            previewModal.classList.add('active');
+        });
+
+        closePreviewBtn.addEventListener('click', () => previewModal.classList.remove('active'));
+        previewModal.addEventListener('click', (e) => {
+            if (e.target === previewModal) previewModal.classList.remove('active');
+        });
+
+        modalPrintBtn.addEventListener('click', () => {
+            previewModal.classList.remove('active');
+            generateBtn.click();
+        });
+
+        exportDocxBtn.addEventListener('click', function() {
+            const htmlBody = parseTextToHTMLString(textInput.value);
+            const wordDocument = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                      xmlns:w="urn:schemas-microsoft-com:office:word"
+                      xmlns="http://www.w3.org/TR/REC-html40">
+                <head>
+                    <meta charset="utf-8">
+                    <title>Docify Export</title>
+                    <style>
+                        body { font-family: 'Calibri', 'Arial', sans-serif; font-size: 11.5pt; line-height: 1.6; color: #1e293b; }
+                        h2 { font-size: 17pt; color: #1d4ed8; background: #eff6ff; border-left: 4pt solid #1d4ed8; padding: 6pt 10pt; margin-top: 22pt; }
+                        h3.sub-heading { font-size: 12pt; color: #1e3a8a; background: #eff6ff; border-left: 3pt solid #3b82f6; padding: 4pt 8pt; margin-top: 14pt; }
+                        h3.grey-highlight { font-size: 12pt; color: #0f172a; background: #f1f5f9; border-left: 3pt solid #2563eb; padding: 5pt 8pt; margin-top: 14pt; }
+                        .question { background: #0f172a; color: #ffffff; border-left: 5pt solid #3b82f6; padding: 10pt; font-size: 13.5pt; font-weight: bold; margin-top: 20pt; }
+                        .semantic-card { background: #f8fafc; border-left: 3pt solid #2563eb; padding: 10pt; margin: 12pt 0; }
+                        .conclusion { background: #f5f3ff; border-left: 4pt solid #7c3aed; padding: 12pt; margin-top: 20pt; }
+                        table { width: 100%; border-collapse: collapse; margin: 14pt 0; }
+                        th { background: #0f172a; color: #ffffff; padding: 8pt; border: 1pt solid #0f172a; }
+                        td { padding: 8pt; border: 1pt solid #cbd5e1; }
+                        p, li { text-align: justify; }
+                    </style>
+                </head>
+                <body>${htmlBody}</body>
+                </html>`;
+
+            const blob = new Blob(['\ufeff', wordDocument], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'Docify_Academic_Notes.doc';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+</html>
