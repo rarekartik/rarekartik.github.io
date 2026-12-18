@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seasons of Light</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #040508;
+      overflow: hidden;
+      font-family: Georgia, 'Times New Roman', serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Ultra-minimal top-right frosted icon controls */
+    #top-controls {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 30;
+    }
+
+    #sound-whisper {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      color: rgba(255, 255, 255, 0.58);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+
+    #sound-whisper.show {
+      opacity: 1;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 14, 20, 0.42);
+      color: rgba(255, 255, 255, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.35;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.25s ease, background 0.25s ease, transform 0.2s ease, border-color 0.25s ease;
+      padding: 0;
+      outline: none;
+    }
+
+    .icon-btn:hover,
+    .icon-btn:focus-visible {
+      opacity: 0.92;
+      background: rgba(20, 24, 34, 0.68);
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Prologue poetic note overlay */
+    #prologue-note {
+      position: fixed;
+      left: 50%;
+      top: 66%;
+      transform: translate(-50%, -50%);
+      width: min(88vw, 660px);
+      text-align: center;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+      will-change: opacity, transform;
+    }
+
+    #prologue-note .main-line {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(15px, 2.2vw, 20px);
+      font-weight: 400;
+      font-style: italic;
+      line-height: 1.65;
+      letter-spacing: 0.35px;
+      color: rgba(250, 244, 236, 0.94);
+      text-shadow:
+        0 2px 18px rgba(0, 0, 0, 0.95),
+        0 0 36px rgba(0, 0, 0, 0.85),
+        0 0 12px rgba(255, 226, 185, 0.22);
+      margin: 0 0 12px 0;
+    }
+
+    #prologue-note .sub-line {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: clamp(12px, 1.5vw, 14px);
+      font-weight: 300;
+      letter-spacing: 0.45px;
+      color: rgba(235, 226, 215, 0.72);
+      text-shadow:
+        0 2px 14px rgba(0, 0, 0, 0.95),
+        0 0 28px rgba(0, 0, 0, 0.88);
+      margin: 0;
+    }
+
+    /* Date fast-forward overlay */
+    #date-ticker {
+      position: fixed;
+      left: 50%;
+      top: 65%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+      will-change: opacity;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(15px, 2.3vw, 22px);
+      letter-spacing: 2.2px;
+      color: rgba(252, 242, 234, 0.9);
+      text-shadow:
+        0 2px 18px rgba(0, 0, 0, 0.95),
+        0 0 24px rgba(255, 200, 170, 0.25);
+      white-space: nowrap;
+      transition: color 0.5s ease, text-shadow 0.5s ease;
+    }
+
+    #date-ticker.settled {
+      color: rgba(255, 236, 220, 0.98);
+      text-shadow:
+        0 2px 18px rgba(0, 0, 0, 0.95),
+        0 0 28px rgba(255, 196, 175, 0.65),
+        0 0 54px rgba(255, 160, 185, 0.35);
+    }
+  </style>
+
+  <!-- Three.js v0.170.0 Import Map via jsDelivr -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+
+  <!-- Prologue Note -->
+  <div id="prologue-note" aria-hidden="true">
+    <p class="main-line">Somewhere around Mid February 2004, a little beginning took place that eventually brought you into this world.</p>
+    <p class="sub-line">Approximate date - 17 February 2004 Tuesday (Yea my calculation😭).</p>
+  </div>
+
+  <!-- Date Fast-Forward Ticker -->
+  <div id="date-ticker" aria-hidden="true">17 Feb 2004 &nbsp;Tuesday</div>
+
+  <!-- Ultra-Minimal Top-Right Controls -->
+  <div id="top-controls">
+    <span id="sound-whisper">tap for sound</span>
+    <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+      <!-- Muted SVG by default -->
+      <svg id="icon-sound-off" viewBox="0 0 24 24">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+      <svg id="icon-sound-on" viewBox="0 0 24 24" style="display:none;">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+    </button>
+    <button id="btn-fullscreen" class="icon-btn" type="button" aria-label="Toggle Fullscreen" title="Toggle Fullscreen">
+      <svg id="icon-fs-enter" viewBox="0 0 24 24">
+        <polyline points="15 3 21 3 21 9"></polyline>
+        <polyline points="9 21 3 21 3 15"></polyline>
+        <line x1="21" y1="3" x2="14" y2="10"></line>
+        <line x1="3" y1="21" x2="10" y2="14"></line>
+      </svg>
+      <svg id="icon-fs-exit" viewBox="0 0 24 24" style="display:none;">
+        <polyline points="4 14 10 14 10 20"></polyline>
+        <polyline points="20 10 14 10 14 4"></polyline>
+        <line x1="14" y1="10" x2="21" y2="3"></line>
+        <line x1="3" y1="21" x2="10" y2="14"></line>
+      </svg>
+    </button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. DETERMINISTIC HELPERS & MATH
+    // =========================================================================
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const ss = (a, b, v) => {
+      const t = clamp((v - a) / (b - a), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+
+    const rng = (s) => () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+    const R = rng(1717); // Canonical Code Sakura seed
+    const Renv = rng(4208); // Separate deterministic seed for environment
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+    // Organic terrain height function: subtle root mound at (0,0) + rolling clearing
+    function getGroundY(x, z) {
+      const r2 = x * x + z * z;
+      const mound = 0.30 * Math.exp(-r2 / 3.4);
+      const hill =
+        0.13 * Math.sin(x * 0.28 + 0.5) * Math.cos(z * 0.25 - 0.3) +
+        0.07 * Math.sin(x * 0.62 - z * 0.48) +
+        0.035 * Math.cos(x * 1.15 + z * 0.95);
+      const fade = clamp(1.0 - r2 / 650.0, 0.0, 1.0);
+      return (mound + hill) * fade;
+    }
+
+    // =========================================================================
+    // 2. RENDERER, SCENE, CAMERA & LIGHTS
+    // =========================================================================
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    const canvas = document.getElementById('gl');
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(W, H);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+
+    const UPX = { value: renderer.getPixelRatio() * H };
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070e);
+    scene.fog = new THREE.FogExp2(0x070a14, 0.028);
+
+    const cam = new THREE.PerspectiveCamera(42, W / H, 0.08, 220);
+
+    const hemi = new THREE.HemisphereLight(0xd8e0ff, 0x161214, 0.22);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff0e6, 0.15);
+    keyLight.position.set(7, 11, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xff9cc6, 0.0);
+    rimLight.position.set(-7, 5.5, -8);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 3. PROCEDURAL SKY DOME & TWINKLING STARFIELD
+    // =========================================================================
+    const skyUniforms = {
+      uZenith: { value: new THREE.Color(0x050712) },
+      uMid: { value: new THREE.Color(0x0d1224) },
+      uHorizon: { value: new THREE.Color(0x1a1c2e) }
+    };
+
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(95, 32, 24),
+      new THREE.ShaderMaterial({
+        uniforms: skyUniforms,
+        side: THREE.BackSide,
+        depthWrite: false,
+        vertexShader: /* glsl */ `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uZenith;
+          uniform vec3 uMid;
+          uniform vec3 uHorizon;
+          varying vec3 vWorldPos;
+          void main() {
+            float h = clamp(normalize(vWorldPos).y, 0.0, 1.0);
+            vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.28, h));
+            col = mix(col, uZenith, smoothstep(0.24, 0.85, h));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      })
+    );
+    scene.add(skyDome);
+
+    // Twinkling 3D Starfield
+    const starUniforms = {
+      uTime: { value: 0 },
+      uAlpha: { value: 0.85 },
+      uPx: UPX
+    };
+    {
+      const NS = 950;
+      const pos = new Float32Array(NS * 3);
+      const phase = new Float32Array(NS);
+      const size = new Float32Array(NS);
+      for (let i = 0; i < NS; i++) {
+        const theta = Renv() * Math.PI * 2;
+        const phi = Math.acos(0.06 + Renv() * 0.94); // Upper hemisphere
+        const rad = 76 + Renv() * 12;
+        pos[i * 3] = rad * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = rad * Math.cos(phi);
+        pos[i * 3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+        phase[i] = Renv() * 6.283;
+        size[i] = 0.7 + Renv() * 1.9;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+      g.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+
+      const starMat = new THREE.ShaderMaterial({
+        uniforms: starUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: /* glsl */ `
+          attribute float aPhase;
+          attribute float aSize;
+          uniform float uTime;
+          uniform float uPx;
+          varying float vTwinkle;
+          void main() {
+            vTwinkle = 0.55 + 0.45 * sin(uTime * (1.2 + mod(aPhase, 1.8)) + aPhase * 3.0);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = aSize * (uPx / 720.0) * (0.85 + 0.3 * vTwinkle);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uAlpha;
+          varying float vTwinkle;
+          void main() {
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+            float glow = pow(1.0 - d * 2.0, 2.2);
+            gl_FragColor = vec4(vec3(0.92, 0.95, 1.0), glow * vTwinkle * uAlpha);
+          }
+        `
+      });
+      scene.add(new THREE.Points(g, starMat));
+    }
+
+    // =========================================================================
+    // 4. SHARED ANIMATION & SEASON UNIFORMS
+    // =========================================================================
+    const U = {
+      uGrow: { value: 0 },
+      uWood: { value: 0 },
+      uBloom: { value: 0 },
+      uTime: { value: 0 },
+      uWSp: { value: 1 },
+      uWSu: { value: 0 },
+      uWAu: { value: 0 },
+      uWWi: { value: 0 }
+    };
+
+    // =========================================================================
+    // 5. REALISTIC SCULPTED GROUND, MOSSY BOULDERS & SWAYING GRASS
+    // =========================================================================
+    // Procedural 512x512 organic soil/moss albedo + bump textures
+    const { groundAlbedo, groundBump } = (() => {
+      const cA = document.createElement('canvas');
+      cA.width = 512;
+      cA.height = 512;
+      const xA = cA.getContext('2d');
+
+      const cB = document.createElement('canvas');
+      cB.width = 512;
+      cB.height = 512;
+      const xB = cB.getContext('2d');
+
+      const r = rng(901);
+      xA.fillStyle = '#1b1715';
+      xA.fillRect(0, 0, 512, 512);
+      xB.fillStyle = '#808080';
+      xB.fillRect(0, 0, 512, 512);
+
+      // Organic soil & moss blotches
+      for (let i = 0; i < 650; i++) {
+        const px = r() * 512;
+        const py = r() * 512;
+        const rad = 8 + r() * 34;
+        const isMoss = r() < 0.36;
+        const gA = xA.createRadialGradient(px, py, 1, px, py, rad);
+        if (isMoss) {
+          gA.addColorStop(0, `rgba(38, 56, 32, ${0.14 + r() * 0.2})`);
+          gA.addColorStop(1, 'rgba(38, 56, 32, 0)');
+        } else {
+          const v = 22 + ((r() * 24) | 0);
+          gA.addColorStop(0, `rgba(${v + 8}, ${v + 2}, ${v - 2}, ${0.18 + r() * 0.22})`);
+          gA.addColorStop(1, 'rgba(24, 20, 18, 0)');
+        }
+        xA.fillStyle = gA;
+        xA.beginPath();
+        xA.arc(px, py, rad, 0, Math.PI * 2);
+        xA.fill();
+
+        const bVal = 90 + ((r() * 85) | 0);
+        const gB = xB.createRadialGradient(px, py, 1, px, py, rad * 0.8);
+        gB.addColorStop(0, `rgba(${bVal},${bVal},${bVal},0.22)`);
+        gB.addColorStop(1, 'rgba(128,128,128,0)');
+        xB.fillStyle = gB;
+        xB.beginPath();
+        xB.arc(px, py, rad * 0.8, 0, Math.PI * 2);
+        xB.fill();
+      }
+
+      // Fine earth grain & pebbles
+      for (let i = 0; i < 4200; i++) {
+        const px = r() * 512;
+        const py = r() * 512;
+        const sz = 0.8 + r() * 2.2;
+        const tone = r() < 0.5 ? '14,11,10' : '64,54,44';
+        xA.fillStyle = `rgba(${tone},${0.16 + r() * 0.25})`;
+        xA.fillRect(px, py, sz, sz);
+
+        const bv = r() < 0.5 ? 55 : 205;
+        xB.fillStyle = `rgba(${bv},${bv},${bv},0.22)`;
+        xB.fillRect(px, py, sz, sz);
+      }
+
+      const tA = new THREE.CanvasTexture(cA);
+      tA.wrapS = tA.wrapT = THREE.RepeatWrapping;
+      tA.repeat.set(7, 7);
+      tA.colorSpace = THREE.SRGBColorSpace;
+
+      const tB = new THREE.CanvasTexture(cB);
+      tB.wrapS = tB.wrapT = THREE.RepeatWrapping;
+      tB.repeat.set(7, 7);
+
+      return { groundAlbedo: tA, groundBump: tB };
+    })();
+
+    // Sculpted high-res terrain geometry
+    const groundGeo = new THREE.PlaneGeometry(54, 54, 110, 110);
+    groundGeo.rotateX(-Math.PI / 2);
+    {
+      const pos = groundGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        pos.setY(i, getGroundY(x, z));
+      }
+      groundGeo.computeVertexNormals();
+    }
+
+    const groundMat = new THREE.MeshStandardMaterial({
+      map: groundAlbedo,
+      bumpMap: groundBump,
+      bumpScale: 0.14,
+      roughness: 0.94,
+      metalness: 0.02
+    });
+
+    groundMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uWSp = U.uWSp;
+      sh.uniforms.uWSu = U.uWSu;
+      sh.uniforms.uWAu = U.uWAu;
+      sh.uniforms.uWWi = U.uWWi;
+
+      sh.vertexShader =
+        'varying vec3 vWPos;\nvarying vec3 vWNorm;\n' +
+        sh.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWNorm = normalize(mat3(modelMatrix) * objectNormal);'
+        );
+
+      sh.fragmentShader =
+        'uniform float uWSp;\nuniform float uWSu;\nuniform float uWAu;\nuniform float uWWi;\nvarying vec3 vWPos;\nvarying vec3 vWNorm;\n' +
+        sh.fragmentShader.replace(
+          '#include <color_fragment>',
+          /* glsl */ `
+          #include <color_fragment>
+          float n1 = sin(vWPos.x * 0.75) * cos(vWPos.z * 0.72) * 0.5 + 0.5;
+          float n2 = sin(vWPos.x * 2.1 + vWPos.z * 1.6) * 0.5 + 0.5;
+          float rDist = length(vWPos.xz);
+          float rootAO = mix(0.58, 1.0, smoothstep(0.3, 2.8, rDist));
+
+          vec3 springTint = mix(vec3(0.85, 0.95, 0.80), vec3(0.62, 0.82, 0.55), n1 * 0.65);
+          vec3 summerTint = mix(vec3(0.55, 0.82, 0.52), vec3(0.36, 0.62, 0.38), n1 * 0.7);
+          vec3 autumnTint = mix(vec3(1.12, 0.76, 0.48), vec3(0.95, 0.48, 0.28), n2 * 0.7);
+          vec3 winterTint = vec3(0.88, 0.92, 1.0);
+
+          vec3 seasonTint = springTint * uWSp + summerTint * uWSu + autumnTint * uWAu + winterTint * uWWi;
+          diffuseColor.rgb *= seasonTint * rootAO;
+
+          // Organic snow blanket accumulation in Winter
+          float snowNoise = n1 * 0.6 + n2 * 0.4;
+          float snowMask = smoothstep(0.18, 0.85, uWWi * 1.15 - (1.0 - snowNoise) * 0.25) * smoothstep(0.55, 0.92, vWNorm.y);
+          vec3 snowCol = vec3(0.76, 0.81, 0.89) * mix(0.78, 1.0, rootAO);
+          diffuseColor.rgb = mix(diffuseColor.rgb, snowCol, snowMask * 0.92);
+          `
+        );
+    };
+
+    const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+    scene.add(groundMesh);
+
+    // 18 Sculpted Organic Boulders around the root base
+    const rockTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const x = c.getContext('2d');
+      const r = rng(512);
+      x.fillStyle = '#4e5054';
+      x.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 600; i++) {
+        const px = r() * 256;
+        const py = r() * 256;
+        const rad = 2 + r() * 14;
+        const isMoss = r() < 0.24;
+        x.fillStyle = isMoss
+          ? `rgba(54, 72, 46, ${0.15 + r() * 0.22})`
+          : `rgba(${55 + ((r() * 55) | 0)}, ${55 + ((r() * 55) | 0)}, ${60 + ((r() * 55) | 0)}, 0.25)`;
+        x.beginPath();
+        x.arc(px, py, rad, 0, Math.PI * 2);
+        x.fill();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+
+    const rockMat = new THREE.MeshStandardMaterial({
+      map: rockTex,
+      roughness: 0.93,
+      metalness: 0.04,
+      flatShading: true
+    });
+
+    rockMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uWWi = U.uWWi;
+      sh.vertexShader =
+        'varying vec3 vRockNorm;\n' +
+        sh.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvRockNorm = normalize(mat3(modelMatrix) * objectNormal);'
+        );
+      sh.fragmentShader =
+        'uniform float uWWi;\nvarying vec3 vRockNorm;\n' +
+        sh.fragmentShader.replace(
+          '#include <color_fragment>',
+          /* glsl */ `
+          #include <color_fragment>
+          float cap = smoothstep(0.32, 0.78, vRockNorm.y) * smoothstep(0.15, 0.85, uWWi);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.95), cap * 0.9);
+          `
+        );
+    };
+
+    const rockWireMat = new THREE.MeshBasicMaterial({
+      color: 0x6dff8a,
+      wireframe: true,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const rocksGroup = new THREE.Group();
+    scene.add(rocksGroup);
+
+    for (let i = 0; i < 18; i++) {
+      const ang = Renv() * Math.PI * 2;
+      const dist = 0.65 + Renv() * 2.4;
+      const s = 0.14 + Renv() * 0.34;
+      const g = new THREE.IcosahedronGeometry(s, 1);
+      const pos = g.attributes.position;
+      for (let j = 0; j < pos.count; j++) {
+        const vx = pos.getX(j);
+        const vy = pos.getY(j);
+        const vz = pos.getZ(j);
+        const disp = 0.82 + 0.34 * Math.sin(vx * 9 + i) * Math.cos(vz * 8 - i);
+        pos.setXYZ(j, vx * disp, vy * disp * (0.55 + Renv() * 0.25), vz * disp);
+      }
+      g.computeVertexNormals();
+
+      const rx = Math.cos(ang) * dist;
+      const rz = Math.sin(ang) * dist;
+      const ry = getGroundY(rx, rz) + s * 0.16;
+
+      const m = new THREE.Mesh(g, rockMat);
+      m.position.set(rx, ry, rz);
+      m.rotation.set(Renv() * 0.6, Renv() * 6.28, Renv() * 0.6);
+      rocksGroup.add(m);
+
+      const w = new THREE.Mesh(g, rockWireMat);
+      w.position.copy(m.position);
+      w.rotation.copy(m.rotation);
+      w.scale.setScalar(1.015);
+      rocksGroup.add(w);
+    }
+
+    // ~900 Instanced Swaying Grass Blades
+    {
+      const NG_BLADES = 900;
+      const bladeGeo = new THREE.PlaneGeometry(0.032, 0.24, 1, 3);
+      bladeGeo.translate(0, 0.12, 0);
+      // Taper blade tip
+      const bp = bladeGeo.attributes.position;
+      for (let i = 0; i < bp.count; i++) {
+        const y = bp.getY(i);
+        const taper = 1.0 - (y / 0.24) * 0.88;
+        bp.setX(i, bp.getX(i) * taper);
+      }
+      bladeGeo.computeVertexNormals();
+
+      const grassMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: U.uTime,
+          uWSp: U.uWSp,
+          uWSu: U.uWSu,
+          uWAu: U.uWAu,
+          uWWi: U.uWWi
+        },
+        side: THREE.DoubleSide,
+        vertexShader: /* glsl */ `
+          uniform float uTime;
+          varying float vH;
+          varying float vSeed;
+          void main() {
+            vH = clamp(position.y / 0.24, 0.0, 1.0);
+            vec4 worldInst = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+            vSeed = fract(sin(dot(worldInst.xz, vec2(12.9898, 78.233))) * 43758.5453);
+            vec3 p = position;
+            float sway = sin(uTime * 1.45 + worldInst.x * 1.2 + worldInst.z * 0.9 + vSeed * 6.28) * 0.075 * vH * vH;
+            p.x += sway;
+            p.z += sway * 0.45;
+            gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uWSp;
+          uniform float uWSu;
+          uniform float uWAu;
+          uniform float uWWi;
+          varying float vH;
+          varying float vSeed;
+          void main() {
+            vec3 sp = mix(vec3(0.12, 0.24, 0.10), vec3(0.32, 0.56, 0.22), vH);
+            vec3 su = mix(vec3(0.06, 0.18, 0.08), vec3(0.18, 0.42, 0.18), vH);
+            vec3 au = mix(vec3(0.24, 0.16, 0.07), vec3(0.68, 0.48, 0.18), vH);
+            vec3 wi = mix(vec3(0.28, 0.34, 0.42), vec3(0.76, 0.83, 0.92), vH);
+            vec3 col = (sp * uWSp + su * uWSu + au * uWAu + wi * uWWi) * (0.82 + 0.32 * vSeed);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+
+      const grassMesh = new THREE.InstancedMesh(bladeGeo, grassMat, NG_BLADES);
+      const dummyG = new THREE.Object3D();
+      for (let i = 0; i < NG_BLADES; i++) {
+        const ang = Renv() * Math.PI * 2;
+        const dist = 0.45 + Math.sqrt(Renv()) * 5.4;
+        const gx = Math.cos(ang) * dist;
+        const gz = Math.sin(ang) * dist;
+        const gy = getGroundY(gx, gz) - 0.02;
+        dummyG.position.set(gx, gy, gz);
+        dummyG.rotation.set((Renv() - 0.5) * 0.28, Renv() * Math.PI * 2, (Renv() - 0.5) * 0.28);
+        const sc = 0.65 + Renv() * 0.95;
+        dummyG.scale.set(sc, sc * (0.75 + Renv() * 0.6), sc);
+        dummyG.updateMatrix();
+        grassMesh.setMatrixAt(i, dummyG.matrix);
+      }
+      grassMesh.instanceMatrix.needsUpdate = true;
+      scene.add(grassMesh);
+    }
+
+    // =========================================================================
+    // 6. PROLOGUE: GLOWING SEED, TRAIL SPARKLES & IMPACT SHOCKWAVE RING
+    // =========================================================================
+    const seedGroup = new THREE.Group();
+    scene.add(seedGroup);
+
+    // Sculpted teardrop/almond seed geometry
+    const seedGeo = new THREE.SphereGeometry(0.095, 24, 24);
+    {
+      const sp = seedGeo.attributes.position;
+      for (let i = 0; i < sp.count; i++) {
+        let x = sp.getX(i);
+        let y = sp.getY(i);
+        let z = sp.getZ(i);
+        const ny = y / 0.095; // -1 to 1
+        const taper = ny > 0 ? 1.0 - ny * 0.58 : 1.0 + ny * 0.18;
+        sp.setXYZ(i, x * taper * 0.72, y * 1.48, z * taper * 0.72);
+      }
+      seedGeo.computeVertexNormals();
+    }
+
+    const seedMat = new THREE.MeshStandardMaterial({
+      color: 0xffe8a8,
+      emissive: 0x9effb0,
+      emissiveIntensity: 1.9,
+      roughness: 0.25,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 1
+    });
+    const seedMesh = new THREE.Mesh(seedGeo, seedMat);
+    seedGroup.add(seedMesh);
+
+    const seedLight = new THREE.PointLight(0xb8ffbe, 2.2, 7.5, 1.8);
+    seedGroup.add(seedLight);
+
+    // Sparkling trail particles following the seed & rising on impact
+    const NTRAIL = 70;
+    const trailPos = new Float32Array(NTRAIL * 3);
+    const trailAlpha = new Float32Array(NTRAIL);
+    const trailData = [...Array(NTRAIL)].map(() => ({
+      ox: (Renv() - 0.5) * 0.5,
+      oz: (Renv() - 0.5) * 0.5,
+      delay: Renv() * 1.4,
+      speed: 0.4 + Renv() * 0.9
+    }));
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+    trailGeo.setAttribute('aAlpha', new THREE.BufferAttribute(trailAlpha, 1));
+    const trailPoints = new THREE.Points(
+      trailGeo,
+      new THREE.ShaderMaterial({
+        uniforms: { uPx: UPX },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: /* glsl */ `
+          attribute float aAlpha;
+          uniform float uPx;
+          varying float vA;
+          void main() {
+            vA = aAlpha;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = max(1.0, 0.055 * uPx * 0.55 / -mv.z);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying float vA;
+          void main() {
+            if (vA < 0.01) discard;
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+            float g = pow(1.0 - d * 2.0, 2.0);
+            gl_FragColor = vec4(vec3(0.75, 1.0, 0.72), g * vA);
+          }
+        `
+      })
+    );
+    scene.add(trailPoints);
+
+    // Impact shockwave ring hugging the mound
+    const shockRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.18, 0.25, 96),
+      new THREE.MeshBasicMaterial({
+        color: 0xa4ffb8,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    shockRing.rotation.x = -Math.PI / 2;
+    shockRing.position.y = getGroundY(0, 0) + 0.035;
+    scene.add(shockRing);
+
+    // =========================================================================
+    // 7. CODE SAKURA TREE (EXACT RECURSIVE SILHOUETTE, SEED 1717)
+    // =========================================================================
+    const treeGroup = new THREE.Group();
+    treeGroup.position.y = getGroundY(0, 0) - 0.10;
+    scene.add(treeGroup);
+
+    const BR = [];
+    const TIPS = [];
+    let SMAX = 0;
+
+    function grow(p, d, len, rad, depth, s0) {
+      const steps = depth < 2 ? 10 : depth < 5 ? 6 : 3;
+      const pts = [p.clone()];
+      const ss_ = [s0];
+      let cur = p.clone();
+      let dir = d.clone();
+
+      for (let i = 1; i <= steps; i++) {
+        const wig = depth < 2 ? 0.16 : 0.32;
+        dir.add(V((R() - 0.5) * wig, (R() - 0.5) * wig, (R() - 0.5) * wig));
+
+        if (depth < 2) {
+          dir.add(V(Math.sin(i * 0.8 + depth) * 0.17, 0.04, Math.cos(i * 0.6) * 0.1));
+        } else if (depth < 6) {
+          const horiz = V(dir.x, 0, dir.z);
+          if (horiz.lengthSq() > 1e-6) horiz.normalize();
+          dir.add(horiz.multiplyScalar(0.06)).add(V(0, 0.03, 0));
+        } else {
+          dir.add(V(0, -0.035, 0));
+        }
+
+        dir.normalize();
+        cur = cur.clone().add(dir.clone().multiplyScalar(len / steps));
+        pts.push(cur);
+        ss_.push(s0 + (len * i) / steps);
+      }
+
+      const s1 = s0 + len;
+      SMAX = Math.max(SMAX, s1);
+      BR.push({ pts, ss: ss_, r0: rad, r1: rad * 0.68, depth });
+
+      if (depth >= 9 || rad < 0.006) {
+        TIPS.push({ p: cur, s: s1, d: dir.clone(), depth });
+        return;
+      }
+
+      const n = depth === 0 ? 3 : depth < 3 ? 3 : R() < 0.38 ? 3 : 2;
+      for (let i = 0; i < n; i++) {
+        const axis = V(R() - 0.5, R() - 0.5, R() - 0.5).cross(dir);
+        if (axis.lengthSq() < 1e-6) axis.set(1, 0, 0);
+        axis.normalize();
+
+        const ang = (depth === 0 ? 0.55 : 0.42) + R() * 0.45;
+        const nd = dir
+          .clone()
+          .applyAxisAngle(axis, ang)
+          .applyAxisAngle(dir, i * 2.1 + R());
+
+        if (depth < 4) nd.y = Math.max(nd.y, 0.12);
+        nd.normalize();
+
+        grow(cur, nd, len * (0.7 + R() * 0.12), rad * (0.6 + R() * 0.08), depth + 1, s1);
+      }
+
+      if (depth >= 4 && depth < 8 && R() < 0.7) {
+        const k = 1 + ((R() * (pts.length - 2)) | 0);
+        const randAxis = V(R() - 0.5, R() - 0.5, R() - 0.5).normalize();
+        const nd = dir.clone().applyAxisAngle(randAxis, 0.9).normalize();
+        grow(pts[k], nd, len * 0.55, rad * 0.45, depth + 2, ss_[k]);
+      }
+    }
+
+    grow(V(0, 0, 0), V(0.12, 1, 0.05).normalize(), 1.55, 0.34, 0, 0);
+    const norm = (s) => s / SMAX;
+
+    // 7a. Glowing Green Code Skeleton (LineSegments)
+    {
+      const pos = [];
+      const aS = [];
+      const aD = [];
+
+      for (const b of BR) {
+        for (let i = 1; i < b.pts.length; i++) {
+          const a = b.pts[i - 1];
+          const c = b.pts[i];
+          pos.push(a.x, a.y, a.z, c.x, c.y, c.z);
+          aS.push(norm(b.ss[i - 1]), norm(b.ss[i]));
+          aD.push(b.depth, b.depth);
+        }
+      }
+
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('aS', new THREE.Float32BufferAttribute(aS, 1));
+      g.setAttribute('aD', new THREE.Float32BufferAttribute(aD, 1));
+
+      const m = new THREE.ShaderMaterial({
+        uniforms: U,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: /* glsl */ `
+          attribute float aS;
+          attribute float aD;
+          varying float vS;
+          varying float vD;
+          void main() {
+            vS = aS;
+            vD = aD;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uGrow;
+          uniform float uWood;
+          varying float vS;
+          varying float vD;
+          void main() {
+            if (vS > uGrow) discard;
+            float front = smoothstep(0.06, 0.0, uGrow - vS);
+            vec3 green = vec3(0.42, 1.0, 0.5) * (0.45 + 1.2 * front);
+            float wood = step(vS, uWood);
+            vec3 bark = vec3(0.16, 0.1, 0.08);
+            float a = mix(0.4, 1.0, front) * (vD > 6.0 ? 0.6 : 0.9);
+            gl_FragColor = vec4(mix(green, bark, wood), mix(a, vD > 5.0 ? 0.85 : 0.0, wood));
+          }
+        `
+      });
+
+      treeGroup.add(new THREE.LineSegments(g, m));
+    }
+
+    // 7b. Wood Tubes & Enhanced Procedural Bark Texture + Bump Map
+    function createBranchTube(b) {
+      const curve = new THREE.CatmullRomCurve3(b.pts);
+      const seg = b.pts.length * 3;
+      const rs = b.depth < 2 ? 10 : 7;
+      const g = new THREE.TubeGeometry(curve, seg, 1, rs, false);
+
+      const p = g.attributes.position;
+      const np = g.attributes.normal;
+      const aS = new Float32Array(p.count);
+
+      for (let i = 0; i <= seg; i++) {
+        const u = i / seg;
+        const r = lerp(b.r0, b.r1, u);
+        const c = curve.getPointAt(u);
+        const sVal = norm(lerp(b.ss[0], b.ss[b.ss.length - 1], u));
+
+        for (let j = 0; j <= rs; j++) {
+          const k = i * (rs + 1) + j;
+          p.setXYZ(k, c.x + np.getX(k) * r, c.y + np.getY(k) * r, c.z + np.getZ(k) * r);
+          aS[k] = sVal;
+        }
+      }
+
+      g.setAttribute('aS', new THREE.BufferAttribute(aS, 1));
+      g.computeVertexNormals();
+      return g;
+    }
+
+    const { barkTex, barkBump } = (() => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const x = c.getContext('2d');
+
+      const cb = document.createElement('canvas');
+      cb.width = 256;
+      cb.height = 256;
+      const xb = cb.getContext('2d');
+
+      const r = rng(3);
+      x.fillStyle = '#3b2a22';
+      x.fillRect(0, 0, 256, 256);
+      xb.fillStyle = '#808080';
+      xb.fillRect(0, 0, 256, 256);
+
+      for (let i = 0; i < 850; i++) {
+        const dark = r() < 0.5;
+        x.strokeStyle = `rgba(${dark ? '18,10,8' : '102,76,62'},${0.25 + r() * 0.42})`;
+        x.lineWidth = 1 + r() * 2.4;
+        const xx = r() * 256;
+        const y0 = r() * 256;
+        const y1 = r() * 256;
+        x.beginPath();
+        x.moveTo(xx, y0);
+        x.lineTo(xx + (r() - 0.5) * 8, y1);
+        x.stroke();
+
+        xb.strokeStyle = `rgba(${dark ? '40,40,40' : '215,215,215'},0.35)`;
+        xb.lineWidth = x.lineWidth;
+        xb.beginPath();
+        xb.moveTo(xx, y0);
+        xb.lineTo(xx + (r() - 0.5) * 8, y1);
+        xb.stroke();
+      }
+
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(3, 2);
+      t.colorSpace = THREE.SRGBColorSpace;
+
+      const tb = new THREE.CanvasTexture(cb);
+      tb.wrapS = tb.wrapT = THREE.RepeatWrapping;
+      tb.repeat.set(3, 2);
+
+      return { barkTex: t, barkBump: tb };
+    })();
+
+    const wireM = new THREE.ShaderMaterial({
+      uniforms: U,
+      wireframe: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */ `
+        attribute float aS;
+        varying float vS;
+        void main() {
+          vS = aS;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uGrow;
+        uniform float uWood;
+        varying float vS;
+        void main() {
+          if (vS > uGrow || vS < uWood) discard;
+          float f = smoothstep(0.05, 0.0, uGrow - vS);
+          gl_FragColor = vec4(vec3(0.42, 1.0, 0.5) * (0.45 + 0.8 * f), 0.13);
+        }
+      `
+    });
+
+    const barkM = new THREE.MeshStandardMaterial({
+      map: barkTex,
+      bumpMap: barkBump,
+      bumpScale: 0.04,
+      color: 0xb59a8a,
+      roughness: 0.9,
+      metalness: 0.02
+    });
+
+    barkM.onBeforeCompile = (sh) => {
+      sh.uniforms.uWood = U.uWood;
+      sh.uniforms.uWWi = U.uWWi;
+      sh.vertexShader =
+        'attribute float aS;\nvarying float vS;\nvarying vec3 vBarkN;\n' +
+        sh.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvS = aS;\nvBarkN = normalize(mat3(modelMatrix) * objectNormal);'
+        );
+      sh.fragmentShader =
+        'uniform float uWood;\nuniform float uWWi;\nvarying float vS;\nvarying vec3 vBarkN;\n' +
+        sh.fragmentShader
+          .replace('void main() {', 'void main() {\nif (vS > uWood) discard;')
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+             float frost = smoothstep(0.4, 0.85, vBarkN.y) * smoothstep(0.2, 0.85, uWWi);
+             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.82, 0.90), frost * 0.65);`
+          );
+    };
+
+    for (const b of BR) {
+      if (b.depth <= 5) {
+        const g = createBranchTube(b);
+        treeGroup.add(new THREE.Mesh(g, barkM));
+        if (b.depth <= 2) {
+          treeGroup.add(new THREE.Mesh(g, wireM));
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. MULTI-SEASON CANOPY (~34,000 SPRITES: SAKURA -> SUMMER LEAVES -> AUTUMN -> WINTER FROST)
+    // =========================================================================
+    // Procedural 64x64 5-petal sakura flower texture
+    const flowerTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const x = c.getContext('2d');
+      x.translate(32, 32);
+
+      for (let i = 0; i < 5; i++) {
+        x.save();
+        x.rotate((i * Math.PI * 2) / 5);
+        const g = x.createLinearGradient(0, 0, 0, -28);
+        g.addColorStop(0, '#c8c8c8');
+        g.addColorStop(0.45, '#f2f2f2');
+        g.addColorStop(1, '#ffffff');
+        x.fillStyle = g;
+        x.beginPath();
+        x.moveTo(0, 2);
+        x.bezierCurveTo(-13, -10, -11, -27, -3, -29);
+        x.lineTo(0, -25);
+        x.lineTo(3, -29);
+        x.bezierCurveTo(11, -27, 13, -10, 0, 2);
+        x.fill();
+        x.restore();
+      }
+
+      x.fillStyle = '#8a8a8a';
+      x.beginPath();
+      x.arc(0, 0, 4, 0, Math.PI * 2);
+      x.fill();
+
+      x.fillStyle = '#ffe08a';
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        x.beginPath();
+        x.arc(Math.cos(a) * 7, Math.sin(a) * 7, 1.2, 0, Math.PI * 2);
+        x.fill();
+      }
+
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+
+    // Procedural 64x64 lush organic leaf-cluster texture (for Summer & Autumn)
+    const leafClusterTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const x = c.getContext('2d');
+      x.translate(32, 32);
+
+      for (let i = 0; i < 4; i++) {
+        x.save();
+        x.rotate((i * Math.PI) / 2 + 0.35);
+        const g = x.createLinearGradient(0, 4, 0, -28);
+        g.addColorStop(0, '#a8a8a8');
+        g.addColorStop(0.5, '#e8e8e8');
+        g.addColorStop(1, '#ffffff');
+        x.fillStyle = g;
+        x.beginPath();
+        x.moveTo(0, 3);
+        x.quadraticCurveTo(-13, -10, 0, -28);
+        x.quadraticCurveTo(13, -10, 0, 3);
+        x.fill();
+        x.restore();
+      }
+
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+
+    const PINKS = [
+      '#e8407e', '#ff4f8b', '#ff6f9f', '#ff8fb5', '#ffa6c4',
+      '#ffbcd3', '#ffd2e1', '#ffe4ee', '#f26fa0', '#d9467f'
+    ].map((h) => new THREE.Color(h));
+
+    const SUMMERS = [
+      '#1e6b40', '#2b824d', '#349658', '#1d5e3c', '#3ea662', '#4db870', '#267347'
+    ].map((h) => new THREE.Color(h));
+
+    const AUTUMNS = [
+      '#c82d1d', '#df4b1a', '#eb711b', '#f29b24', '#d9631e', '#a82319', '#f5b83d'
+    ].map((h) => new THREE.Color(h));
+
+    const BLOS = [];
+    for (const tp of TIPS) {
+      const n = tp.depth >= 8 ? 3 : 2;
+      for (let i = 0; i < n; i++) {
+        BLOS.push([
+          tp.p.x + (R() - 0.5) * 0.32,
+          tp.p.y + (R() - 0.35) * 0.24,
+          tp.p.z + (R() - 0.5) * 0.32,
+          norm(tp.s),
+          R()
+        ]);
+      }
+    }
+    for (const b of BR) {
+      if (b.depth >= 6) {
+        for (let i = 1; i < b.pts.length; i++) {
+          if (R() < 0.3) {
+            const p = b.pts[i];
+            BLOS.push([
+              p.x + (R() - 0.5) * 0.2,
+              p.y + (R() - 0.5) * 0.16,
+              p.z + (R() - 0.5) * 0.2,
+              norm(b.ss[i]),
+              R()
+            ]);
+          }
+        }
+      }
+    }
+
+    {
+      const g = new THREE.BufferGeometry();
+      const pos = new Float32Array(BLOS.length * 3);
+      const aS = new Float32Array(BLOS.length);
+      const aR = new Float32Array(BLOS.length);
+      const aCSp = new Float32Array(BLOS.length * 3);
+      const aCSu = new Float32Array(BLOS.length * 3);
+      const aCAu = new Float32Array(BLOS.length * 3);
+
+      BLOS.forEach((b, i) => {
+        pos[i * 3] = b[0];
+        pos[i * 3 + 1] = b[1];
+        pos[i * 3 + 2] = b[2];
+        aS[i] = b[3];
+        aR[i] = b[4];
+
+        const patch =
+          Math.floor(b[0] * 1.6) * 7 +
+          Math.floor(b[1] * 1.6) * 13 +
+          Math.floor(b[2] * 1.6) * 5;
+        const jit = R() < 0.35 ? (R() * 4) | 0 : 0;
+
+        const cSp = PINKS[(((patch + jit) % PINKS.length) + PINKS.length) % PINKS.length];
+        aCSp[i * 3] = cSp.r;
+        aCSp[i * 3 + 1] = cSp.g;
+        aCSp[i * 3 + 2] = cSp.b;
+
+        const cSu = SUMMERS[(((patch + jit) % SUMMERS.length) + SUMMERS.length) % SUMMERS.length];
+        aCSu[i * 3] = cSu.r;
+        aCSu[i * 3 + 1] = cSu.g;
+        aCSu[i * 3 + 2] = cSu.b;
+
+        const cAu = AUTUMNS[(((patch + jit) % AUTUMNS.length) + AUTUMNS.length) % AUTUMNS.length];
+        aCAu[i * 3] = cAu.r;
+        aCAu[i * 3 + 1] = cAu.g;
+        aCAu[i * 3 + 2] = cAu.b;
+      });
+
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('aS', new THREE.BufferAttribute(aS, 1));
+      g.setAttribute('aR', new THREE.BufferAttribute(aR, 1));
+      g.setAttribute('aCSp', new THREE.BufferAttribute(aCSp, 3));
+      g.setAttribute('aCSu', new THREE.BufferAttribute(aCSu, 3));
+      g.setAttribute('aCAu', new THREE.BufferAttribute(aCAu, 3));
+
+      const m = new THREE.ShaderMaterial({
+        uniforms: {
+          ...U,
+          uTexFlower: { value: flowerTex },
+          uTexLeaf: { value: leafClusterTex },
+          uPx: UPX
+        },
+        transparent: true,
+        depthWrite: false,
+        vertexShader: /* glsl */ `
+          attribute float aS;
+          attribute float aR;
+          attribute vec3 aCSp;
+          attribute vec3 aCSu;
+          attribute vec3 aCAu;
+          uniform float uBloom;
+          uniform float uTime;
+          uniform float uPx;
+          uniform float uWSp;
+          uniform float uWSu;
+          uniform float uWAu;
+          uniform float uWWi;
+          varying float vA;
+          varying float vRot;
+          varying vec3 vC;
+          void main() {
+            float open = smoothstep(aS * 0.75 + aR * 0.22, aS * 0.75 + aR * 0.22 + 0.08, uBloom);
+            // In winter, thin out ~68% of canopy sprites to reveal dark sculptural branches
+            float winterKeep = smoothstep(0.62, 0.92, aR);
+            float seasonScale = mix(1.0, 0.22 + 0.65 * winterKeep, uWWi);
+            vA = open * mix(1.0, 0.15 + 0.85 * winterKeep, uWWi);
+
+            vec3 winterCol = mix(vec3(0.76, 0.85, 0.96), vec3(0.95, 0.98, 1.0), aR);
+            vC = aCSp * uWSp + aCSu * uWSu + aCAu * uWAu + winterCol * uWWi;
+
+            vec3 p = position + vec3(
+              sin(uTime * 1.2 + aR * 30.0) * 0.028,
+              0.0,
+              cos(uTime * 1.0 + aR * 20.0) * 0.028
+            );
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = min((0.12 + aR * 0.07) * open * seasonScale * uPx * 0.55 / -mv.z, 26.0 * uPx / 596.0);
+            vRot = aR * 6.283 + uTime * 0.18;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D uTexFlower;
+          uniform sampler2D uTexLeaf;
+          uniform float uWSu;
+          uniform float uWAu;
+          varying float vA;
+          varying float vRot;
+          varying vec3 vC;
+          void main() {
+            if (vA < 0.02) discard;
+            vec2 c = gl_PointCoord - 0.5;
+            float s = sin(vRot);
+            float co = cos(vRot);
+            c = mat2(co, -s, s, co) * c;
+            vec2 uv = c + 0.5;
+            vec4 tF = texture2D(uTexFlower, uv);
+            vec4 tL = texture2D(uTexLeaf, uv);
+            float leafMix = clamp(uWSu + uWAu, 0.0, 1.0);
+            vec4 t = mix(tF, tL, leafMix);
+            if (t.a < 0.05) discard;
+            gl_FragColor = vec4(t.rgb * vC * 1.05, t.a * vA);
+          }
+        `
+      });
+
+      treeGroup.add(new THREE.Points(g, m));
+    }
+
+    // =========================================================================
+    // 9. SEASONAL PARTICLE SYSTEMS
+    // =========================================================================
+    const dummy = new THREE.Object3D();
+
+    // 9a. SPRING: 1,400 Tumbling 3D Pink Sakura Petals
+    const petalTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = 32;
+      c.height = 48;
+      const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 48, 0, 0);
+      g.addColorStop(0, '#d8d8d8');
+      g.addColorStop(1, '#ffffff');
+      x.fillStyle = g;
+      x.beginPath();
+      x.moveTo(16, 46);
+      x.bezierCurveTo(-4, 30, 2, 4, 12, 2);
+      x.lineTo(16, 7);
+      x.lineTo(20, 2);
+      x.bezierCurveTo(30, 4, 36, 30, 16, 46);
+      x.fill();
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+
+    const NP = 1400;
+    const springPetals = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.09, 0.13),
+      new THREE.MeshBasicMaterial({
+        map: petalTex,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        color: 0xffffff
+      }),
+      NP
+    );
+    springPetals.frustumCulled = false;
+    scene.add(springPetals);
+
+    for (let i = 0; i < NP; i++) {
+      springPetals.setColorAt(
+        i,
+        PINKS[(R() * PINKS.length) | 0].clone().lerp(new THREE.Color(1, 1, 1), 0.25)
+      );
+    }
+    springPetals.instanceColor.needsUpdate = true;
+
+    const PD = [...Array(NP)].map(() => {
+      const b = BLOS[(R() * BLOS.length) | 0];
+      return {
+        x: b[0],
+        y: b[1] + treeGroup.position.y,
+        z: b[2],
+        o: R() * 6,
+        sp: 0.32 + R() * 0.42,
+        sw: 0.3 + R() * 0.55,
+        ph: R() * 6.283,
+        rx: R() * 3,
+        ry: R() * 3
+      };
+    });
+
+    // 9b. AUTUMN: 1,400 Tumbling 3D Maple/Oval Autumn Leaves
+    const autumnLeafTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = 48;
+      c.height = 48;
+      const x = c.getContext('2d');
+      x.translate(24, 24);
+      const g = x.createLinearGradient(0, 20, 0, -22);
+      g.addColorStop(0, '#c0c0c0');
+      g.addColorStop(1, '#ffffff');
+      x.fillStyle = g;
+      x.beginPath();
+      x.moveTo(0, 20);
+      x.lineTo(-4, 10);
+      x.lineTo(-18, 8);
+      x.lineTo(-10, 0);
+      x.lineTo(-16, -10);
+      x.lineTo(-5, -8);
+      x.lineTo(0, -22);
+      x.lineTo(5, -8);
+      x.lineTo(16, -10);
+      x.lineTo(10, 0);
+      x.lineTo(18, 8);
+      x.lineTo(4, 10);
+      x.closePath();
+      x.fill();
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+
+    const autumnLeaves = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.14, 0.14),
+      new THREE.MeshBasicMaterial({
+        map: autumnLeafTex,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        color: 0xffffff
+      }),
+      NP
+    );
+    autumnLeaves.frustumCulled = false;
+    scene.add(autumnLeaves);
+
+    for (let i = 0; i < NP; i++) {
+      autumnLeaves.setColorAt(i, AUTUMNS[(Renv() * AUTUMNS.length) | 0]);
+    }
+    autumnLeaves.instanceColor.needsUpdate = true;
+
+    // 9c. Settled Ground Petals (Spring) & Fallen Ground Leaves (Autumn)
+    const groundScatterUniforms = {
+      uSpAmt: { value: 0 },
+      uAuAmt: { value: 0 },
+      uTexPetal: { value: petalTex },
+      uTexLeaf: { value: autumnLeafTex },
+      uPx: UPX
+    };
+    {
+      const NGS = 2600;
+      const p = new Float32Array(NGS * 3);
+      const a = new Float32Array(NGS);
+      for (let i = 0; i < NGS; i++) {
+        const r = Math.sqrt(Renv()) * 5.8;
+        const th = Renv() * 6.283;
+        const gx = Math.cos(th) * r + 0.4;
+        const gz = Math.sin(th) * r;
+        p[i * 3] = gx;
+        p[i * 3 + 1] = getGroundY(gx, gz) + 0.035;
+        p[i * 3 + 2] = gz;
+        a[i] = Renv();
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      g.setAttribute('aR', new THREE.BufferAttribute(a, 1));
+
+      const scatterMat = new THREE.ShaderMaterial({
+        uniforms: groundScatterUniforms,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: /* glsl */ `
+          attribute float aR;
+          uniform float uSpAmt;
+          uniform float uAuAmt;
+          uniform float uPx;
+          varying float vSp;
+          varying float vAu;
+          varying float vK;
+          void main() {
+            vSp = step(aR, uSpAmt) * uSpAmt;
+            vAu = step(aR, uAuAmt) * uAuAmt;
+            vK = fract(aR * 37.0);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = 0.095 * uPx * 0.55 / -mv.z;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D uTexPetal;
+          uniform sampler2D uTexLeaf;
+          varying float vSp;
+          varying float vAu;
+          varying float vK;
+          void main() {
+            float total = vSp + vAu;
+            if (total < 0.02) discard;
+            vec4 tP = texture2D(uTexPetal, gl_PointCoord);
+            vec4 tL = texture2D(uTexLeaf, gl_PointCoord);
+            vec3 pk = mix(vec3(1.0, 0.42, 0.62), vec3(1.0, 0.82, 0.9), vK);
+            vec3 au = mix(vec3(0.85, 0.25, 0.10), vec3(0.96, 0.65, 0.18), vK);
+            float auMix = vAu / max(total, 0.001);
+            vec4 t = mix(tP, tL, auMix);
+            if (t.a < 0.1) discard;
+            vec3 col = mix(pk * 0.65, au * 0.72, auMix);
+            gl_FragColor = vec4(t.rgb * col, t.a * clamp(total, 0.0, 0.85));
+          }
+        `
+      });
+      scene.add(new THREE.Points(g, scatterMat));
+    }
+
+    // 9d. SUMMER: 260 Glowing Golden-Chartreuse Fireflies
+    const fireflyUniforms = {
+      uTime: U.uTime,
+      uAlpha: { value: 0 },
+      uPx: UPX
+    };
+    {
+      const NF = 260;
+      const base = new Float32Array(NF * 3);
+      const phase = new Float32Array(NF);
+      for (let i = 0; i < NF; i++) {
+        const ang = Renv() * Math.PI * 2;
+        const rad = 0.9 + Renv() * 6.2;
+        base[i * 3] = Math.cos(ang) * rad;
+        base[i * 3 + 1] = 0.4 + Renv() * 5.2;
+        base[i * 3 + 2] = Math.sin(ang) * rad;
+        phase[i] = Renv() * 6.283;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(base, 3));
+      g.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+
+      const ffMat = new THREE.ShaderMaterial({
+        uniforms: fireflyUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: /* glsl */ `
+          attribute float aPhase;
+          uniform float uTime;
+          uniform float uPx;
+          varying float vPulse;
+          void main() {
+            float t = uTime * (0.45 + mod(aPhase, 0.35));
+            vec3 p = position + vec3(
+              sin(t * 1.1 + aPhase * 3.0) * 0.85,
+              sin(t * 0.85 + aPhase * 5.0) * 0.55,
+              cos(t * 0.95 + aPhase * 4.0) * 0.85
+            );
+            vPulse = pow(0.5 + 0.5 * sin(uTime * (1.8 + mod(aPhase, 1.6)) + aPhase * 7.0), 2.2);
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = (0.11 + 0.08 * vPulse) * uPx * 0.55 / -mv.z;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uAlpha;
+          varying float vPulse;
+          void main() {
+            if (uAlpha < 0.01) discard;
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+            float core = pow(1.0 - d * 2.0, 2.5);
+            vec3 col = mix(vec3(0.75, 0.95, 0.25), vec3(1.0, 0.96, 0.65), core);
+            gl_FragColor = vec4(col * 1.35, core * (0.25 + 0.75 * vPulse) * uAlpha);
+          }
+        `
+      });
+      scene.add(new THREE.Points(g, ffMat));
+    }
+
+    // 9e. WINTER: 2,000 Layered 3D Snowflakes
+    const snowUniforms = {
+      uTime: U.uTime,
+      uAlpha: { value: 0 },
+      uPx: UPX
+    };
+    {
+      const NSN = 2000;
+      const pos = new Float32Array(NSN * 3);
+      const seed = new Float32Array(NSN);
+      for (let i = 0; i < NSN; i++) {
+        pos[i * 3] = (Renv() - 0.5) * 26;
+        pos[i * 3 + 1] = Renv() * 14;
+        pos[i * 3 + 2] = (Renv() - 0.5) * 26;
+        seed[i] = Renv();
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+
+      const snowMat = new THREE.ShaderMaterial({
+        uniforms: snowUniforms,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: /* glsl */ `
+          attribute float aSeed;
+          uniform float uTime;
+          uniform float uPx;
+          varying float vFade;
+          void main() {
+            float speed = 0.65 + aSeed * 0.85;
+            vec3 p = position;
+            p.y = mod(p.y - uTime * speed, 14.0);
+            p.x += sin(uTime * 0.65 + aSeed * 25.0) * 0.75 + uTime * 0.18;
+            p.x = mod(p.x + 13.0, 26.0) - 13.0;
+            p.z += cos(uTime * 0.55 + aSeed * 19.0) * 0.55;
+            vFade = smoothstep(0.0, 0.8, p.y) * smoothstep(14.0, 12.2, p.y);
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = (0.055 + aSeed * 0.055) * uPx * 0.55 / -mv.z;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uAlpha;
+          varying float vFade;
+          void main() {
+            if (uAlpha < 0.01) discard;
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+            float soft = smoothstep(0.5, 0.05, d);
+            gl_FragColor = vec4(vec3(0.92, 0.96, 1.0), soft * vFade * uAlpha * 0.85);
+          }
+        `
+      });
+      scene.add(new THREE.Points(g, snowMat));
+    }
+
+    // =========================================================================
+    // 10. SHORT SEASONAL LETTERS INSCRIBED ON THE GROUND (NO NAMES)
+    // =========================================================================
+    const LETTERS = [
+      {
+        text: 'Some people arrive softly—like spring after a long quiet—and suddenly every ordinary road feels worth walking. You never even had to try; just being yourself was enough to make the days warmer.',
+        ink: 'rgba(255, 240, 244, 0.92)',
+        shadow: 'rgba(10, 6, 10, 0.92)'
+      },
+      {
+        text: "Even on the quietest nights, there's a kind of light that doesn't ask to be chased—it just stays, steady and calm. Sharing the same sky and a few unhurried laughs along the way was always enough for me.",
+        ink: 'rgba(248, 244, 224, 0.92)',
+        shadow: 'rgba(6, 10, 14, 0.95)'
+      },
+      {
+        text: "Seasons shift, chapters turn, and the moments we love don't stay still forever. Even as paths change, I'll always be grateful for every quiet day our worlds happened to cross.",
+        ink: 'rgba(255, 242, 222, 0.92)',
+        shadow: 'rgba(16, 8, 4, 0.94)'
+      },
+      {
+        text: 'Whenever the air turns cold and the world feels a little too heavy, I hope you always find warmth, peace, and quiet reasons to smile—even from afar, someone will always be silently rooting for you.',
+        ink: 'rgba(26, 36, 58, 0.92)',
+        shadow: 'rgba(235, 244, 255, 0.85)'
+      }
+    ];
+
+    function createLetterTexture(letterObj) {
+      const c = document.createElement('canvas');
+      c.width = 2048;
+      c.height = 768;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      ctx.font = "italic 400 50px Georgia, 'Times New Roman', serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Word wrap into clean balanced lines
+      const words = letterObj.text.split(' ');
+      const lines = [];
+      let line = '';
+      const maxWidth = 1720;
+
+      for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+
+      const lineHeight = 76;
+      const startY = c.height / 2 - ((lines.length - 1) * lineHeight) / 2;
+
+      ctx.shadowColor = letterObj.shadow;
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = letterObj.ink;
+
+      lines.forEach((ln, idx) => {
+        ctx.fillText(ln, c.width / 2, startY + idx * lineHeight);
+      });
+
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return t;
+    }
+
+    const letterTextures = LETTERS.map(createLetterTexture);
+
+    const letterGroup = new THREE.Group();
+    scene.add(letterGroup);
+
+    const letterGeo = new THREE.PlaneGeometry(4.5, 1.7, 24, 10);
+    letterGeo.rotateX(-Math.PI / 2);
+
+    const letterMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTex0: { value: letterTextures[0] },
+        uTex1: { value: letterTextures[1] },
+        uTex2: { value: letterTextures[2] },
+        uTex3: { value: letterTextures[3] },
+        uW0: U.uWSp,
+        uW1: U.uWSu,
+        uW2: U.uWAu,
+        uW3: U.uWWi,
+        uMaster: { value: 0 }
+      },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uTex0;
+        uniform sampler2D uTex1;
+        uniform sampler2D uTex2;
+        uniform sampler2D uTex3;
+        uniform float uW0;
+        uniform float uW1;
+        uniform float uW2;
+        uniform float uW3;
+        uniform float uMaster;
+        varying vec2 vUv;
+        void main() {
+          if (uMaster < 0.01) discard;
+          vec4 c =
+            texture2D(uTex0, vUv) * uW0 +
+            texture2D(uTex1, vUv) * uW1 +
+            texture2D(uTex2, vUv) * uW2 +
+            texture2D(uTex3, vUv) * uW3;
+          float a = c.a * uMaster;
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(c.rgb, a);
+        }
+      `
+    });
+
+    const letterMesh = new THREE.Mesh(letterGeo, letterMat);
+    letterMesh.position.set(0, 0.08, 2.75);
+    letterGroup.add(letterMesh);
+
+    let currentLetterYaw = 0;
+
+    function conformLetterToGround(yaw) {
+      const pos = letterGeo.attributes.position;
+      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw);
+      for (let i = 0; i < pos.count; i++) {
+        const lx = pos.getX(i);
+        const lz = pos.getZ(i) + 2.75;
+        const wx = lx * cosY + lz * sinY;
+        const wz = -lx * sinY + lz * cosY;
+        pos.setY(i, getGroundY(wx, wz) + 0.075);
+      }
+      pos.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 11. PROCEDURAL WEB AUDIO API SEASONAL SOUNDSCAPE ENGINE
+    // =========================================================================
+    class SeasonalAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.enabled = false;
+        this.initialized = false;
+        this.seedLandedPlayed = false;
+        this.dateChordPlayed = false;
+        this.lastTickDay = -1;
+        this.nextChimeTime = 0;
+        this.nextCricketTime = 0;
+        this.nextRustleTime = 0;
+        this.nextIceTime = 0;
+      }
+
+      init() {
+        if (this.initialized) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        this.ctx = new AudioCtx();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.0;
+        this.master.connect(this.ctx.destination);
+
+        // Soft stereo echo/reverb bus
+        this.delay = this.ctx.createDelay(1.2);
+        this.delay.delayTime.value = 0.42;
+        this.feedback = this.ctx.createGain();
+        this.feedback.gain.value = 0.34;
+        this.reverbFilter = this.ctx.createBiquadFilter();
+        this.reverbFilter.type = 'lowpass';
+        this.reverbFilter.frequency.value = 2400;
+
+        this.delay.connect(this.reverbFilter);
+        this.reverbFilter.connect(this.feedback);
+        this.feedback.connect(this.delay);
+        this.reverbFilter.connect(this.master);
+
+        // Create shared pink-noise buffer (3 seconds)
+        const bufLen = this.ctx.sampleRate * 3;
+        this.noiseBuf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+        const data = this.noiseBuf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufLen; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
+          b6 = white * 0.115926;
+        }
+
+        // Continuous modulated wind bed
+        this.windSrc = this.ctx.createBufferSource();
+        this.windSrc.buffer = this.noiseBuf;
+        this.windSrc.loop = true;
+
+        this.windFilter = this.ctx.createBiquadFilter();
+        this.windFilter.type = 'bandpass';
+        this.windFilter.frequency.value = 340;
+        this.windFilter.Q.value = 1.2;
+
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.value = 0.14;
+
+        this.windSrc.connect(this.windFilter);
+        this.windFilter.connect(this.windGain);
+        this.windGain.connect(this.master);
+        this.windSrc.start();
+
+        this.initialized = true;
+      }
+
+      setEnabled(on) {
+        if (on && !this.initialized) this.init();
+        if (!this.ctx) return;
+        if (on && this.ctx.state === 'suspended') this.ctx.resume();
+        this.enabled = on;
+        const now = this.ctx.currentTime;
+        this.master.gain.cancelScheduledValues(now);
+        this.master.gain.setTargetAtTime(on ? 0.55 : 0.0, now, 0.25);
+      }
+
+      playTone(freq, dur, vol, type = 'sine', sendReverb = true) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(vol, now + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(g);
+        g.connect(this.master);
+        if (sendReverb) g.connect(this.delay);
+        osc.start(now);
+        osc.stop(now + dur + 0.05);
+      }
+
+      playSeedLanding() {
+        if (!this.enabled || !this.ctx) return;
+        this.playTone(523.25, 2.8, 0.08, 'sine', true);
+        setTimeout(() => this.playTone(783.99, 2.4, 0.05, 'sine', true), 140);
+      }
+
+      playDateTick() {
+        if (!this.enabled || !this.ctx) return;
+        this.playTone(1320 + Math.random() * 180, 0.045, 0.015, 'triangle', false);
+      }
+
+      playDateSettledChord() {
+        if (!this.enabled || !this.ctx) return;
+        // Warm emotional Fmaj7 ambient chord
+        [174.61, 220.0, 261.63, 329.63, 440.0].forEach((f, idx) => {
+          setTimeout(() => this.playTone(f, 4.8, 0.042, 'sine', true), idx * 90);
+        });
+      }
+
+      playCricketChirp() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const baseFreq = 4150 + Math.random() * 280;
+        for (let i = 0; i < 3; i++) {
+          const t0 = now + i * 0.075;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(0.009, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.048);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(t0);
+          osc.stop(t0 + 0.055);
+        }
+      }
+
+      playLeafRustle() {
+        if (!this.enabled || !this.ctx || !this.noiseBuf) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.value = 1850 + Math.random() * 900;
+        filt.Q.value = 2.4;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.032, now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(this.master);
+        src.start(now, Math.random() * 2.0, 0.4);
+      }
+
+      update(t, wSp, wSu, wAu, wWi) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Modulate wind timbre & level by season
+        const windFreq =
+          360 * wSp +
+          240 * wSu +
+          (520 + Math.sin(t * 0.45) * 180) * wAu +
+          190 * wWi;
+        const windVol =
+          0.12 * wSp +
+          0.07 * wSu +
+          (0.20 + 0.06 * Math.sin(t * 0.55)) * wAu +
+          0.15 * wWi;
+
+        this.windFilter.frequency.setTargetAtTime(windFreq, now, 0.3);
+        this.windGain.gain.setTargetAtTime(windVol, now, 0.3);
+
+        // Spring pentatonic sakura wind chimes
+        if (t > 32 && wSp > 0.25 && now > this.nextChimeTime) {
+          const pent = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+          const f = pent[(Math.random() * pent.length) | 0];
+          this.playTone(f, 2.2, 0.026 * wSp, 'sine', true);
+          this.nextChimeTime = now + 1.4 + Math.random() * 2.6;
+        }
+
+        // Summer night crickets & tiny firefly sparkles
+        if (t > 40 && wSu > 0.25 && now > this.nextCricketTime) {
+          this.playCricketChirp();
+          if (Math.random() < 0.35) {
+            this.playTone(1567.98, 1.4, 0.012 * wSu, 'sine', true);
+          }
+          this.nextCricketTime = now + 1.1 + Math.random() * 2.1;
+        }
+
+        // Autumn dry leaf rustling
+        if (t > 40 && wAu > 0.25 && now > this.nextRustleTime) {
+          this.playLeafRustle();
+          this.nextRustleTime = now + 0.8 + Math.random() * 1.8;
+        }
+
+        // Winter fragile crystalline ice bells
+        if (t > 40 && wWi > 0.25 && now > this.nextIceTime) {
+          const iceNotes = [1174.66, 1318.51, 1567.98, 1760.0, 2093.0];
+          const f = iceNotes[(Math.random() * iceNotes.length) | 0];
+          this.playTone(f, 3.0, 0.018 * wWi, 'sine', true);
+          this.nextIceTime = now + 2.0 + Math.random() * 3.0;
+        }
+      }
+    }
+
+    const audio = new SeasonalAudioEngine();
+
+    // =========================================================================
+    // 12. POST-PROCESSING (UNREAL BLOOM) & ORBIT CONTROLS
+    // =========================================================================
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, cam));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.62, 0.48, 0.58);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+
+    const controls = new OrbitControls(cam, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.minDistance = 3.2;
+    controls.maxDistance = 24;
+    controls.maxPolarAngle = Math.PI * 0.475; // Never clip below terrain
+    controls.target.set(0, 2.2, 0);
+
+    let manual = false;
+    let lastInteractTime = -999;
+
+    controls.addEventListener('start', () => {
+      manual = true;
+      lastInteractTime = performance.now() / 1000;
+    });
+    controls.addEventListener('end', () => {
+      lastInteractTime = performance.now() / 1000;
+    });
+
+    window.addEventListener('resize', () => {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      cam.aspect = W / H;
+      cam.updateProjectionMatrix();
+      renderer.setSize(W, H);
+      composer.setSize(W, H);
+      UPX.value = renderer.getPixelRatio() * H;
+    });
+
+    // =========================================================================
+    // 13. UI CONTROLS (SOUND & FULLSCREEN ONLY)
+    // =========================================================================
+    const btnSound = document.getElementById('btn-sound');
+    const iconSoundOff = document.getElementById('icon-sound-off');
+    const iconSoundOn = document.getElementById('icon-sound-on');
+    const soundWhisper = document.getElementById('sound-whisper');
+
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    const iconFsEnter = document.getElementById('icon-fs-enter');
+    const iconFsExit = document.getElementById('icon-fs-exit');
+
+    function updateSoundUI() {
+      iconSoundOn.style.display = audio.enabled ? 'block' : 'none';
+      iconSoundOff.style.display = audio.enabled ? 'none' : 'block';
+      if (audio.enabled) soundWhisper.classList.remove('show');
+    }
+
+    function unlockAudioOnFirstGesture() {
+      if (!audio.initialized) {
+        audio.setEnabled(true);
+        updateSoundUI();
+      }
+    }
+
+    btnSound.addEventListener('click', (e) => {
+      e.stopPropagation();
+      audio.setEnabled(!audio.enabled);
+      updateSoundUI();
+    });
+
+    canvas.addEventListener('pointerdown', unlockAudioOnFirstGesture, { once: true });
+
+    // Whisper-subtle "tap for sound" for 4 seconds on load if not yet unlocked
+    setTimeout(() => {
+      if (!audio.enabled) soundWhisper.classList.add('show');
+    }, 500);
+    setTimeout(() => {
+      soundWhisper.classList.remove('show');
+    }, 4500);
+
+    function toggleFullscreen() {
+      const docEl = document.documentElement;
+      const isFs =
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement;
+
+      if (!isFs) {
+        const req =
+          docEl.requestFullscreen ||
+          docEl.webkitRequestFullscreen ||
+          docEl.mozRequestFullScreen ||
+          docEl.msRequestFullscreen;
+        if (req) req.call(docEl).catch(() => {});
+      } else {
+        const ex =
+          document.exitFullscreen ||
+          document.webkitExitFullscreen ||
+          document.mozCancelFullScreen ||
+          document.msExitFullscreen;
+        if (ex) ex.call(document).catch(() => {});
+      }
+    }
+
+    function updateFullscreenUI() {
+      const isFs = !!(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement
+      );
+      iconFsEnter.style.display = isFs ? 'none' : 'block';
+      iconFsExit.style.display = isFs ? 'block' : 'none';
+    }
+
+    btnFullscreen.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleFullscreen();
+    });
+    document.addEventListener('fullscreenchange', updateFullscreenUI);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+
+    // =========================================================================
+    // 14. DATE FAST-FORWARD FORMATTER (17 Feb 2004 -> 08 Nov 2004 Monday 6:32)
+    // =========================================================================
+    const prologueNoteEl = document.getElementById('prologue-note');
+    const dateTickerEl = document.getElementById('date-ticker');
+
+    const START_DATE = new Date(2004, 1, 17); // Feb 17, 2004
+    const END_DATE = new Date(2004, 10, 8);   // Nov 8, 2004
+    const TOTAL_DAYS = Math.round((END_DATE - START_DATE) / 86400000); // 265 days
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+    function formatDateByOffset(dayOffset) {
+      const d = new Date(START_DATE.getTime() + dayOffset * 86400000);
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${dd} ${MONTHS[d.getMonth()]} ${d.getFullYear()}  ${DAYS[d.getDay()]}`;
+    }
+
+    // =========================================================================
+    // 15. SEASONAL PALETTES & CONTINUOUS WEIGHT CALCULATOR
+    // =========================================================================
+    const PALETTES = {
+      prologue: {
+        zenith: new THREE.Color(0x050712),
+        mid: new THREE.Color(0x0c1122),
+        horizon: new THREE.Color(0x1b1d30),
+        fog: new THREE.Color(0x080b16),
+        hemiSky: new THREE.Color(0x9fb2e8),
+        hemiGnd: new THREE.Color(0x121014),
+        key: new THREE.Color(0xffe4d0),
+        rim: new THREE.Color(0x90ffb0)
+      },
+      spring: {
+        zenith: new THREE.Color(0x131126),
+        mid: new THREE.Color(0x2c2038),
+        horizon: new THREE.Color(0x6b3e52),
+        fog: new THREE.Color(0x1c1424),
+        hemiSky: new THREE.Color(0xffe6f0),
+        hemiGnd: new THREE.Color(0x1e1618),
+        key: new THREE.Color(0xfff0e6),
+        rim: new THREE.Color(0xff9cc6)
+      },
+      summer: {
+        zenith: new THREE.Color(0x040b18),
+        mid: new THREE.Color(0x0a1c2e),
+        horizon: new THREE.Color(0x143242),
+        fog: new THREE.Color(0x07131f),
+        hemiSky: new THREE.Color(0x8ec4e8),
+        hemiGnd: new THREE.Color(0x0d1a14),
+        key: new THREE.Color(0xc8e4ff),
+        rim: new THREE.Color(0x7eff9e)
+      },
+      autumn: {
+        zenith: new THREE.Color(0x181024),
+        mid: new THREE.Color(0x45222c),
+        horizon: new THREE.Color(0x8f4726),
+        fog: new THREE.Color(0x241418),
+        hemiSky: new THREE.Color(0xffd6a6),
+        hemiGnd: new THREE.Color(0x261610),
+        key: new THREE.Color(0xffb86c),
+        rim: new THREE.Color(0xff7638)
+      },
+      winter: {
+        zenith: new THREE.Color(0x09101f),
+        mid: new THREE.Color(0x18263d),
+        horizon: new THREE.Color(0x3a4d66),
+        fog: new THREE.Color(0x142030),
+        hemiSky: new THREE.Color(0xd2e4ff),
+        hemiGnd: new THREE.Color(0x2b3648),
+        key: new THREE.Color(0xdcebff),
+        rim: new THREE.Color(0x8ab8ff)
+      }
+    };
+
+    const tmpZen = new THREE.Color();
+    const tmpMid = new THREE.Color();
+    const tmpHor = new THREE.Color();
+    const tmpFog = new THREE.Color();
+    const tmpHSky = new THREE.Color();
+    const tmpHGnd = new THREE.Color();
+    const tmpKey = new THREE.Color();
+    const tmpRim = new THREE.Color();
+
+    // Compute silky 4-season cyclic weights (22s per season, 88s full cycle, 5s crossfades)
+    function computeSeasonWeights(t) {
+      if (t < 40.0) return { wSp: 1, wSu: 0, wAu: 0, wWi: 0 };
+      const cycle = (t - 40.0) % 88.0; // 0..88
+      const seg = 22.0;
+      const fade = 5.0;
+
+      // Smooth periodic hat function for each season
+      const weightFor = (idx) => {
+        const start = idx * seg;
+        const end = start + seg;
+        // Handle wrap-around for Spring (idx 0)
+        if (idx === 0) {
+          if (cycle < end - fade) return 1.0;
+          if (cycle < end) return 1.0 - ss(end - fade, end, cycle);
+          if (cycle > 88.0 - fade) return ss(88.0 - fade, 88.0, cycle);
+          return 0.0;
+        }
+        if (cycle >= start - fade && cycle < start) return ss(start - fade, start, cycle);
+        if (cycle >= start && cycle < end - fade) return 1.0;
+        if (cycle >= end - fade && cycle < end) return 1.0 - ss(end - fade, end, cycle);
+        return 0.0;
+      };
+
+      const wSp = weightFor(0);
+      const wSu = weightFor(1);
+      const wAu = weightFor(2);
+      const wWi = weightFor(3);
+      const sum = wSp + wSu + wAu + wWi || 1;
+      return { wSp: wSp / sum, wSu: wSu / sum, wAu: wAu / sum, wWi: wWi / sum };
+    }
+
+    // =========================================================================
+    // 16. MAIN TIMELINE & ANIMATION LOOP
+    // =========================================================================
+    let t = 0;
+    let lastNow = performance.now();
+
+    function updateScene(t, nowSec) {
+      U.uTime.value = t;
+      starUniforms.uTime.value = t;
+
+      // 1. Season weights
+      const { wSp, wSu, wAu, wWi } = computeSeasonWeights(t);
+      U.uWSp.value = wSp;
+      U.uWSu.value = wSu;
+      U.uWAu.value = wAu;
+      U.uWWi.value = wWi;
+
+      // 2. Prologue Seed Falling (0.0s to 11.5s)
+      const groundCenterY = getGroundY(0, 0);
+      if (t < 16.5) {
+        seedGroup.visible = true;
+        const fallP = clamp(t / 4.2, 0, 1);
+        // Graceful eased descent
+        const easeFall = 1 - Math.pow(1 - fallP, 2.3);
+        const sy = lerp(9.5, groundCenterY + 0.08, easeFall);
+        const sway = (1 - fallP) * 0.42;
+        const sx = Math.sin(t * 1.45) * sway;
+        const sz = Math.cos(t * 1.15) * sway * 0.7;
+
+        seedGroup.position.set(sx, sy, sz);
+        seedMesh.rotation.y = t * 0.9;
+        seedMesh.rotation.z = Math.sin(t * 1.6) * 0.25 * (1 - fallP);
+
+        // Sink & dissolve gently as tree starts growing at 16.0s
+        const sink = ss(14.8, 16.4, t);
+        seedGroup.position.y -= sink * 0.22;
+        seedMat.opacity = 1.0 - sink;
+        seedLight.intensity = (1.6 + 0.9 * ss(13.5, 15.2, t)) * (1.0 - sink);
+
+        if (t >= 4.2 && !audio.seedLandedPlayed) {
+          audio.seedLandedPlayed = true;
+          audio.playSeedLanding();
+        }
+
+        // Impact shockwave ring (4.2s to 7.8s)
+        const imp = clamp((t - 4.2) / 3.4, 0, 1);
+        if (t >= 4.2 && imp < 1) {
+          shockRing.visible = true;
+          shockRing.scale.setScalar(1.0 + imp * 11.5);
+          shockRing.material.opacity = (1.0 - imp) * (1.0 - imp) * 0.65;
+        } else {
+          shockRing.visible = false;
+        }
+
+        // Trail sparkles
+        const tpAttr = trailGeo.attributes.position;
+        const taAttr = trailGeo.attributes.aAlpha;
+        for (let i = 0; i < NTRAIL; i++) {
+          const td = trailData[i];
+          if (t < 4.2) {
+            const lag = Math.max(0, t - td.delay * 0.45);
+            const lp = clamp(lag / 4.2, 0, 1);
+            const ly = lerp(9.5, groundCenterY + 0.08, 1 - Math.pow(1 - lp, 2.3));
+            tpAttr.setXYZ(
+              i,
+              sx + td.ox * (1 - lp + 0.2),
+              ly + td.delay * 0.35,
+              sz + td.oz * (1 - lp + 0.2)
+            );
+            taAttr.setX(i, (1.0 - td.delay / 1.4) * 0.75 * (1 - sink));
+          } else {
+            // Rising luminous sparks after landing
+            const rise = (t - 4.2) * td.speed * 0.55;
+            tpAttr.setXYZ(
+              i,
+              td.ox * (1.0 + rise * 1.4),
+              groundCenterY + 0.1 + rise,
+              td.oz * (1.0 + rise * 1.4)
+            );
+            taAttr.setX(i, clamp(1.0 - rise * 0.48, 0, 1) * 0.7 * (1 - sink));
+          }
+        }
+        tpAttr.needsUpdate = true;
+        taAttr.needsUpdate = true;
+        trailPoints.visible = true;
+      } else {
+        seedGroup.visible = false;
+        shockRing.visible = false;
+        trailPoints.visible = false;
+      }
+
+      // 3. Prologue Note Overlay (0.8s to 10.6s)
+      const noteIn = ss(0.8, 2.3, t);
+      const noteOut = 1.0 - ss(9.2, 10.6, t);
+      const noteAlpha = noteIn * noteOut;
+      prologueNoteEl.style.opacity = noteAlpha.toFixed(3);
+      prologueNoteEl.style.transform = `translate(-50%, calc(-50% + ${(1 - noteIn) * 8}px))`;
+
+      // 4. Date Fast-Forward Overlay (11.5s to 16.0s)
+      if (t >= 11.2 && t <= 16.3) {
+        const dIn = ss(11.4, 12.1, t);
+        const dOut = 1.0 - ss(15.3, 16.1, t);
+        dateTickerEl.style.opacity = (dIn * dOut).toFixed(3);
+
+        if (t < 14.2) {
+          const p = clamp((t - 11.5) / 2.7, 0, 1);
+          // Smooth acceleration then dramatic deceleration into early November
+          const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+          const dayIdx = Math.min(TOTAL_DAYS - 1, Math.floor(eased * TOTAL_DAYS));
+          dateTickerEl.textContent = formatDateByOffset(dayIdx);
+          dateTickerEl.classList.remove('settled');
+          if (dayIdx !== audio.lastTickDay && dayIdx % 5 === 0) {
+            audio.lastTickDay = dayIdx;
+            audio.playDateTick();
+          }
+        } else {
+          // Exact settled string (NO AM or PM)
+          dateTickerEl.textContent = '08 Nov 2004  Monday  6:32';
+          dateTickerEl.classList.add('settled');
+          if (!audio.dateChordPlayed) {
+            audio.dateChordPlayed = true;
+            audio.playDateSettledChord();
+          }
+        }
+      } else {
+        dateTickerEl.style.opacity = '0';
+      }
+
+      // 5. Graceful Tree Growth (16.0s to 40.0s)
+      const grow_ = ss(16.0, 25.5, t);
+      const wood = ss(23.0, 30.5, t);
+      const blo = ss(29.0, 38.5, t);
+
+      U.uGrow.value = grow_ * 1.02;
+      U.uWood.value = wood * 1.02;
+      U.uBloom.value = blo * 1.12;
+
+      rockWireMat.opacity = ss(16.0, 18.0, t) * (1.0 - wood) * 0.55;
+
+      // 6. Sky, Fog & Lighting Interpolation
+      const dawnBlend = ss(14.0, 28.0, t);
+      tmpZen
+        .copy(PALETTES.spring.zenith).multiplyScalar(wSp)
+        .addScaledVector(PALETTES.summer.zenith, wSu)
+        .addScaledVector(PALETTES.autumn.zenith, wAu)
+        .addScaledVector(PALETTES.winter.zenith, wWi);
+      tmpMid
+        .copy(PALETTES.spring.mid).multiplyScalar(wSp)
+        .addScaledVector(PALETTES.summer.mid, wSu)
+        .addScaledVector(PALETTES.autumn.mid, wAu)
+        .addScaledVector(PALETTES.winter.mid, wWi);
+      tmpHor
+        .copy(PALETTES.spring.horizon).multiplyScalar(wSp)
+        .addScaledVector(PALETTES.summer.horizon, wSu)
+        .addScaledVector(PALETTES.autumn.horizon, wAu)
+        .addScaledVector(PALETTES.winter.horizon, wWi);
+      tmpFog
+        .copy(PALETTES.spring.fog).multiplyScalar(wSp)
+        .addScaledVector(PALETTES.summer.fog, wSu)
+        .addScaledVector(PALETTES.autumn.fog, wAu)
+        .addScaledVector(PALETTES.winter.fog, wWi);
+
+      skyUniforms.uZenith.value.lerpColors(PALETTES.prologue.zenith, tmpZen, dawnBlend);
+      skyUniforms.uMid.value.lerpColors(PALETTES.prologue.mid, tmpMid, dawnBlend);
+      skyUniforms.uHorizon.value.lerpColors(PALETTES.prologue.horizon, tmpHor, dawnBlend);
+      scene.fog.color.lerpColors(PALETTES.prologue.fog, tmpFog, dawnBlend);
+      scene.background.copy(scene.fog.color);
+
+      // Stars visible during prologue, summer night, and winter night
+      const seasonStars = wSu * 0.92 + wWi * 0.62 + wSp * 0.12 + wAu * 0.15;
+      starUniforms.uAlpha.value = lerp(0.88, seasonStars, dawnBlend);
+
+      // Lights
+      tmpHSky
+        .copy(PALETTES.spring.hemiSky).multiplyScalar(wSp)
+        .addScaledVector(PALETTES.summer.hemiSky, wSu)
+        .addScaledVector(PALETTES.autumn.hemiSky, wAu)
+        .addScaledVector(PALETTES.winter.hemiSky, wWi);
+      tmpHGnd
+        .copy(PALETTES.spring.hemiGnd).multiplyScalar(wSp)
+        .addScaledVector(PALETTES.summer.hemiGnd, wSu)
+        .addScaledVector(PALETTES.autumn.hemiGnd, wAu)
+        .addScaledVector(PALETTES.winter.hemiGnd, wWi);
+      tmpKey
+        .copy(PALETTES.spring.key).multiplyScalar(wSp)
+        .addScaledVector(PALETTES.summer.key, wSu)
+        .addScaledVector(PALETTES.autumn.key, wAu)
+        .addScaledVector(PALETTES.winter.key, wWi);
+      tmpRim
+        .copy(PALETTES.spring.rim).multiplyScalar(wSp)
+        .addScaledVector(PALETTES.summer.rim, wSu)
+        .addScaledVector(PALETTES.autumn.rim, wAu)
+        .addScaledVector(PALETTES.winter.rim, wWi);
+
+      hemi.color.lerpColors(PALETTES.prologue.hemiSky, tmpHSky, dawnBlend);
+      hemi.groundColor.lerpColors(PALETTES.prologue.hemiGnd, tmpHGnd, dawnBlend);
+      keyLight.color.lerpColors(PALETTES.prologue.key, tmpKey, dawnBlend);
+      rimLight.color.lerpColors(PALETTES.prologue.rim, tmpRim, dawnBlend);
+
+      const baseLight = lerp(0.28, 1.05, wood);
+      hemi.intensity = baseLight * (1.0 * wSp + 0.65 * wSu + 0.95 * wAu + 0.85 * wWi);
+      keyLight.intensity = lerp(0.18, 2.0, wood) * (1.05 * wSp + 0.55 * wSu + 1.2 * wAu + 0.9 * wWi);
+      rimLight.intensity = ss(26.0, 32.0, t) * (1.35 * wSp + 0.85 * wSu + 1.15 * wAu + 0.75 * wWi);
+
+      // 7. Falling Spring Petals & Autumn Leaves
+      const spPetalVis = ss(34.0, 38.0, t) * wSp;
+      const auLeafVis = ss(38.0, 40.0, t) * wAu;
+
+      if (spPetalVis > 0.005) {
+        springPetals.visible = true;
+        PD.forEach((p, i) => {
+          const age = ((t - 33.5) * p.sp + p.o) % 6;
+          const fall = Math.max(0, age);
+          const y = p.y - fall * 0.95;
+          const wx = Math.sin(t * 0.85 + p.ph) * p.sw + fall * 0.52;
+          const wz = Math.cos(t * 0.68 + p.ph) * p.sw * 0.6;
+          const gy = getGroundY(p.x + wx, p.z + wz) + 0.05;
+          dummy.position.set(p.x + wx, Math.max(gy, y), p.z + wz);
+          dummy.rotation.set(p.rx + t * 2.0 * p.sp, p.ry + t * 1.35, t * 1.6 + p.ph);
+          const v = spPetalVis * (y > gy ? 1 : 0);
+          dummy.scale.setScalar(v);
+          dummy.updateMatrix();
+          springPetals.setMatrixAt(i, dummy.matrix);
+        });
+        springPetals.instanceMatrix.needsUpdate = true;
+      } else {
+        springPetals.visible = false;
+      }
+
+      if (auLeafVis > 0.005) {
+        autumnLeaves.visible = true;
+        PD.forEach((p, i) => {
+          const age = ((t - 38.0) * p.sp * 1.15 + p.o) % 6;
+          const fall = Math.max(0, age);
+          const y = p.y - fall * 1.05;
+          const gust = Math.sin(t * 0.45) * 0.45 + 0.75;
+          const wx = Math.sin(t * 1.0 + p.ph) * p.sw * 1.2 + fall * 0.78 * gust;
+          const wz = Math.cos(t * 0.8 + p.ph) * p.sw * 0.75;
+          const gy = getGroundY(p.x + wx, p.z + wz) + 0.05;
+          dummy.position.set(p.x + wx, Math.max(gy, y), p.z + wz);
+          dummy.rotation.set(p.rx + t * 2.4 * p.sp, p.ry + t * 1.7, t * 2.1 + p.ph);
+          const v = auLeafVis * (y > gy ? 1 : 0);
+          dummy.scale.setScalar(v);
+          dummy.updateMatrix();
+          autumnLeaves.setMatrixAt(i, dummy.matrix);
+        });
+        autumnLeaves.instanceMatrix.needsUpdate = true;
+      } else {
+        autumnLeaves.visible = false;
+      }
+
+      // Ground scatter (Spring petals & Autumn leaves)
+      groundScatterUniforms.uSpAmt.value = ss(35.0, 41.0, t) * wSp * 0.88;
+      groundScatterUniforms.uAuAmt.value = ss(39.0, 41.0, t) * wAu * 0.92;
+
+      // Summer Fireflies & Winter Snow
+      fireflyUniforms.uAlpha.value = ss(38.0, 40.0, t) * wSu;
+      snowUniforms.uAlpha.value = ss(38.0, 40.0, t) * wWi;
+
+      // 8. Ground Letters (fade in smoothly once Spring bloom completes)
+      letterMat.uniforms.uMaster.value = ss(37.5, 40.5, t);
+      if (letterMat.uniforms.uMaster.value > 0.01) {
+        const targetYaw = Math.atan2(cam.position.x, cam.position.z);
+        let diff = targetYaw - currentLetterYaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        currentLetterYaw += diff * 0.06;
+        letterGroup.rotation.y = currentLetterYaw;
+        conformLetterToGround(currentLetterYaw);
+      }
+
+      // 9. Camera Auto-Orbit (smoothly resumes 12s after user interaction)
+      if (manual && nowSec - lastInteractTime > 12.0) {
+        manual = false;
+      }
+
+      if (!manual) {
+        const th = 0.45 + t * 0.11;
+        let rad, hy, ty;
+        if (t < 16.0) {
+          // Gentle attentive framing of the falling seed & earth mound
+          rad = lerp(8.2, 9.6, ss(0, 16, t));
+          hy = lerp(3.4, 2.3, ss(0, 5.5, t));
+          ty = lerp(2.2, 0.55, ss(0, 5.5, t));
+        } else {
+          // Rising graceful orbit revealing the growing tree & seasonal clearing
+          const gP = ss(16.0, 38.0, t);
+          rad = lerp(9.6, 11.2, gP) + Math.sin(t * 0.08) * 0.65;
+          hy = lerp(2.3, 3.85, gP) + Math.sin(t * 0.06) * 0.35;
+          ty = lerp(0.55, 2.55, gP);
+        }
+        const desiredPos = V(Math.cos(th) * rad, hy, Math.sin(th) * rad);
+        const desiredTarget = V(0, ty, 0);
+        cam.position.lerp(desiredPos, 0.045);
+        controls.target.lerp(desiredTarget, 0.045);
+        cam.lookAt(controls.target);
+      } else {
+        controls.update();
+      }
+
+      // 10. Tasteful per-season Bloom
+      const seasonBloom = 0.58 * wSp + 0.72 * wSu + 0.52 * wAu + 0.36 * wWi;
+      bloom.strength = lerp(0.75, seasonBloom, wood);
+
+      // 11. Procedural Audio Update
+      audio.update(t, wSp, wSu, wAu, wWi);
+
+      composer.render();
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
+      t += dt;
+      updateScene(t, now / 1000);
+      requestAnimationFrame(frame);
+    }
+
+    // Initialize camera position cleanly before first frame
+    cam.position.set(Math.cos(0.45) * 8.2, 3.4, Math.sin(0.45) * 8.2);
+    cam.lookAt(0, 2.2, 0);
+
+    window.onload = () => {
+      lastNow = performance.now();
+      requestAnimationFrame(frame);
+    };
+
+    // Developer console helper to preview any moment (e.g., seek(45), seek(65), seek(90), seek(115))
+    window.seek = (s) => {
+      t = Math.max(0, s);
+    };
+  </script>
+</body>
+</html>
