@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>anshu</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      color: #f5ebe4;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      background: #000000;
+      filter: drop-shadow(0 0 6px rgba(255, 224, 205, 0.28));
+    }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      text-align: center;
+      padding: 28px;
+      cursor: pointer;
+      transition: opacity 0.45s ease;
+    }
+
+    #overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .phone-icon {
+      width: 46px;
+      height: 46px;
+      opacity: 0.9;
+      animation: rotateHint 2.4s ease-in-out infinite;
+    }
+
+    @keyframes rotateHint {
+      0%, 15%   { transform: rotate(0deg); }
+      45%, 70%  { transform: rotate(-90deg); }
+      100%      { transform: rotate(0deg); }
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: rgba(255, 245, 238, 0.92);
+    }
+
+    .sub {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 245, 238, 0.42);
+    }
+
+    .hidden-el {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div id="overlay">
+    <svg id="rotateSvg" class="phone-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="14" y="6" width="20" height="36" rx="4" stroke="#f5ebe4" stroke-width="2" />
+      <line x1="21" y1="37" x2="27" y2="37" stroke="#f5ebe4" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    <div id="overlayTitle" class="title">Turn your phone to landscape</div>
+    <div id="overlaySub" class="sub">Tap anywhere for fullscreen</div>
+  </div>
+
+  <script>
+    const IMAGE_SRC = "her.eyes.jpg";
+    const WORD = "anshu";
+
+    const stage = document.getElementById("stage");
+    const ctx = stage.getContext("2d", { alpha: false });
+    const overlay = document.getElementById("overlay");
+    const rotateSvg = document.getElementById("rotateSvg");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlaySub = document.getElementById("overlaySub");
+
+    const artCanvas = document.createElement("canvas");
+    const artCtx = artCanvas.getContext("2d", { alpha: false });
+    const sampleCanvas = document.createElement("canvas");
+    const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+
+    const img = new Image();
+    let imageReady = false;
+    let hasEntered = false;
+    let hasAnimated = false;
+    let animFrame = null;
+
+    function isLandscape() {
+      return window.innerWidth > window.innerHeight;
+    }
+
+    function isFullscreen() {
+      return !!(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        window.navigator.standalone
+      );
+    }
+
+    async function requestFullscreenAndLock() {
+      const el = document.documentElement;
+      try {
+        if (!isFullscreen()) {
+          if (el.requestFullscreen) {
+            await el.requestFullscreen({ navigationUI: "hide" });
+          } else if (el.webkitRequestFullscreen) {
+            el.webkitRequestFullscreen();
+          }
+        }
+      } catch (_) {}
+
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock("landscape");
+        }
+      } catch (_) {}
+    }
+
+    function buildArt() {
+      if (!imageReady) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      stage.width = Math.round(vw * dpr);
+      stage.height = Math.round(vh * dpr);
+      stage.style.width = vw + "px";
+      stage.style.height = vh + "px";
+
+      artCanvas.width = stage.width;
+      artCanvas.height = stage.height;
+
+      artCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      artCtx.fillStyle = "#000000";
+      artCtx.fillRect(0, 0, vw, vh);
+
+      // Fit landscape photo cleanly inside viewport without cropping the eyes
+      const imgAspect = img.naturalWidth / img.naturalHeight;
+      const viewAspect = vw / vh;
+      let drawW, drawH;
+
+      if (viewAspect > imgAspect) {
+        drawH = vh * 0.96;
+        drawW = drawH * imgAspect;
+      } else {
+        drawW = vw * 0.98;
+        drawH = drawW / imgAspect;
+      }
+
+      const offsetX = (vw - drawW) / 2;
+      const offsetY = (vh - drawH) / 2;
+
+      // Dense grid so "anshu" stays readable while keeping eye details sharp
+      const cols = Math.max(95, Math.min(155, Math.round(drawW / 6.2)));
+      const cellW = drawW / cols;
+      const cellH = cellW * 1.18;
+      const rows = Math.max(1, Math.floor(drawH / cellH));
+
+      sampleCanvas.width = cols;
+      sampleCanvas.height = rows;
+      sampleCtx.imageSmoothingEnabled = true;
+      sampleCtx.imageSmoothingQuality = "high";
+      sampleCtx.drawImage(img, 0, 0, cols, rows);
+
+      const pixels = sampleCtx.getImageData(0, 0, cols, rows).data;
+      const lum = new Float32Array(cols * rows);
+      const sorted = new Float32Array(cols * rows);
+
+      for (let i = 0, p = 0; i < lum.length; i++, p += 4) {
+        const l = (0.299 * pixels[p] + 0.587 * pixels[p + 1] + 0.114 * pixels[p + 2]) / 255;
+        lum[i] = l;
+        sorted[i] = l;
+      }
+
+      // Auto-stretch contrast so pupils/lashes drop to pure black and catchlights glow
+      sorted.sort();
+      const pLow = sorted[Math.floor(sorted.length * 0.08)];
+      const pHigh = Math.max(pLow + 0.05, sorted[Math.floor(sorted.length * 0.97)]);
+
+      const fontSize = cellH * 1.04;
+      artCtx.font = `700 ${fontSize}px "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      artCtx.textAlign = "center";
+      artCtx.textBaseline = "middle";
+
+      for (let y = 0; y < rows; y++) {
+        const py = offsetY + (y + 0.5) * cellH;
+        const rowShift = (y * 2) % WORD.length;
+
+        for (let x = 0; x < cols; x++) {
+          const raw = lum[y * cols + x];
+          let v = (raw - pLow) / (pHigh - pLow);
+          if (v < 0) v = 0;
+          if (v > 1) v = 1;
+
+          // Deepen shadows for high-contrast eye silhouette
+          v = Math.pow(v, 1.38);
+          if (v < 0.05) continue;
+
+          const r = Math.round(135 + 120 * v);
+          const g = Math.round(112 + 132 * v);
+          const b = Math.round(104 + 130 * v);
+          const a = Math.min(1, 0.14 + 0.86 * v);
+
+          artCtx.fillStyle = `rgba(${r},${g},${b},${a.toFixed(3)})`;
+          const ch = WORD[(x + rowShift) % WORD.length];
+          artCtx.fillText(ch, offsetX + (x + 0.5) * cellW, py);
+        }
+      }
+    }
+
+    function renderStatic() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, stage.width, stage.height);
+      ctx.drawImage(artCanvas, 0, 0);
+    }
+
+    function playReveal() {
+      cancelAnimationFrame(animFrame);
+      const duration = 1400;
+      const start = performance.now();
+
+      function frame(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 2.2);
+        const revealH = Math.ceil(stage.height * eased);
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, stage.width, stage.height);
+
+        if (revealH > 0) {
+          ctx.drawImage(
+            artCanvas,
+            0, 0, stage.width, revealH,
+            0, 0, stage.width, revealH
+          );
+        }
+
+        if (t < 1) {
+          animFrame = requestAnimationFrame(frame);
+        } else {
+          hasAnimated = true;
+        }
+      }
+
+      animFrame = requestAnimationFrame(frame);
+    }
+
+    function syncUI() {
+      if (!isLandscape()) {
+        overlay.classList.remove("hidden");
+        rotateSvg.classList.remove("hidden-el");
+        overlayTitle.textContent = "Turn your phone to landscape";
+        overlaySub.textContent = "Tap anywhere for fullscreen";
+        return;
+      }
+
+      // In landscape: require one tap first so the browser lets us hide the address bar
+      if (!hasEntered && !isFullscreen()) {
+        overlay.classList.remove("hidden");
+        rotateSvg.classList.add("hidden-el");
+        overlayTitle.textContent = "Tap to open";
+        overlaySub.textContent = "Fullscreen";
+        return;
+      }
+
+      overlay.classList.add("hidden");
+
+      if (imageReady) {
+        buildArt();
+        if (!hasAnimated) {
+          playReveal();
+        } else {
+          renderStatic();
+        }
+      }
+    }
+
+    overlay.addEventListener("click", async () => {
+      await requestFullscreenAndLock();
+
+      // Wait briefly for orientation/fullscreen resize to settle
+      setTimeout(() => {
+        if (isLandscape()) {
+          hasEntered = true;
+        }
+        syncUI();
+      }, 150);
+    });
+
+    // If user ever exits fullscreen later, a single tap anywhere puts it back silently
+    stage.addEventListener("click", () => {
+      if (!isFullscreen()) {
+        requestFullscreenAndLock();
+      }
+    });
+
+    let resizeTimer;
+    function handleResize() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(syncUI, 100);
+    }
+
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
+    document.addEventListener("fullscreenchange", handleResize);
+
+    img.onload = () => {
+      imageReady = true;
+      syncUI();
+    };
+
+    img.onerror = () => {
+      overlay.classList.remove("hidden");
+      rotateSvg.classList.add("hidden-el");
+      overlayTitle.textContent = "her.eyes.jpg not found";
+      overlaySub.textContent = "Check filename & case on GitHub";
+    };
+
+    img.src = IMAGE_SRC;
+    syncUI();
+  </script>
+</body>
+</html>
